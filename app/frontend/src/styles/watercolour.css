@@ -1367,7 +1367,27 @@ main {
 .environmental-page .date-controls input {min-height:42px;border:1px solid var(--line);border-radius:6px;padding:.45rem .7rem;background:#fffdf8;color:inherit}
 .range-presets {display:flex;flex:0 0 100%;flex-wrap:wrap;gap:.4rem}
 .range-presets button {border-radius:999px;padding-inline:1rem}
-.incident-toolbar nav {display:flex;flex-wrap:wrap;gap:inherit}
+.incident-toolbar nav {display:flex;flex-wrap:wrap;align-self:stretch;gap:1.75rem;border-bottom:1px solid var(--line)}
+.incident-toolbar nav button {
+  position:relative;
+  border:0;
+  border-radius:0;
+  padding:.7rem 0;
+  background:transparent;
+  color:var(--muted);
+  box-shadow:none;
+}
+.incident-toolbar nav button::after {
+  content:"";
+  position:absolute;
+  right:0;
+  bottom:-1px;
+  left:0;
+  height:2px;
+  background:transparent;
+}
+.incident-toolbar nav button[aria-pressed="true"] {color:var(--ink);border-color:transparent}
+.incident-toolbar nav button[aria-pressed="true"]::after {background:var(--accent)}
 .incident-toolbar .incident-reload {margin-inline-start:auto}
 .environmental-page .analysis-layout {align-items:start;gap:1.3rem}
 .environmental-page .analysis-layout section,.environmental-page .state-board {min-width:0;background:#fffdf8;border:1px solid #deded2;border-radius:15px;padding:clamp(1rem,2vw,2rem);box-shadow:0 5px 20px #46513a0a}

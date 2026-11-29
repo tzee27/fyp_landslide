@@ -100,7 +100,7 @@ def worker_step():
             refresh=db.execute("SELECT * FROM jobs WHERE factor='refresh'").fetchone()
             due=not refresh or refresh["state"]=="running" or datetime.now(UTC)-datetime.fromisoformat(refresh["updated"])>(timedelta(minutes=15) if refresh["state"]=="error" else INTERVAL)
             job=db.execute("SELECT * FROM jobs WHERE state IN ('queued','running') AND factor!='refresh' ORDER BY updated LIMIT 1").fetchone()
-        if due:
+        if due and not os.getenv("CLOUD_REFRESH_URL"):
             key=("refresh","","")
             with queue() as db: update(db,key,"","running")
             try:
@@ -155,7 +155,15 @@ def catalog():
         if factor=="rainfall" or factor.endswith("_hourly"):
             field="intervalEndDays" if factor=="runoff_hourly" else "recentDays"
             sources[factor]["recentDays"]=availability[env.SOURCES[factor][0]].get(field,{})
-    return {"sources":sources,"regions":data["regions"],"refreshedAt":data["refreshedAt"],"lastRefresh":success["updated"] if success else row["updated"] if row and row["state"]=="complete" else None,"refresh":dict(row) if row else None}
+    stamp=success["updated"] if success else row["updated"] if row and row["state"]=="complete" else None
+    refresh=dict(row) if row else None
+    mode="local"
+    if os.getenv("CLOUD_REFRESH_URL"):
+        mode="cloud"
+        marker=env.OUTPUT.with_name("cloud-publication.json")
+        stamp=json.loads(marker.read_text())["published"] if marker.exists() else None
+        refresh={"state":"synced","updated":stamp,"detail":"Published snapshot"} if stamp else None
+    return {"sources":sources,"regions":data["regions"],"refreshedAt":data["refreshedAt"],"lastRefresh":stamp,"refresh":refresh,"refreshMode":mode}
 
 
 def summarize(rows,expected,factor):

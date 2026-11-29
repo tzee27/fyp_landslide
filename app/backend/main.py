@@ -1,6 +1,7 @@
 """Read-only dashboard API for the curated research inventory."""
 
 import asyncio
+import os
 import csv
 from contextlib import asynccontextmanager, suppress
 import hashlib
@@ -18,7 +19,11 @@ from environmental_analytics import router as environmental_router
 @asynccontextmanager
 async def lifespan(app):
     task = asyncio.create_task(refresh_periodically())
-    cover_task = asyncio.create_task(cover_schedule())
+    if os.getenv("CLOUD_REFRESH_URL"):
+        from cloud_publication import follow_publications
+        cover_task = asyncio.create_task(follow_publications())
+    else:
+        cover_task = asyncio.create_task(cover_schedule())
     environmental_task = asyncio.create_task(schedule())
     try:
         yield

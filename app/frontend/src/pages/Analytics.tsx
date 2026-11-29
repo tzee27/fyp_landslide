@@ -1,3 +1,4 @@
+import {CloudRefresh} from "../components/CloudRefresh";
 import {useEffect,useState} from "react";
 import {Area,Bar,CartesianGrid,Cell,ComposedChart,Line,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
 import {Link} from "react-router-dom";
@@ -20,7 +21,7 @@ const references:Record<string,[string,string,string]>={
   soil:["Soil composition","%","Texture influences how readily water enters and drains through surface soil."]
 };
 type Source={product:string;unit:string;first:string;last:string;latest:Record<string,string>;sourceTimestamp:string;recentDays?:Record<string,{slots:number;exact:boolean}>};
-type Catalog={regions:string[];sources:Record<string,Source>;refreshedAt:string;lastRefresh:string|null;refresh:{state:string;updated:string;detail:string}|null};
+type Catalog={refreshMode?:"cloud"|"local";regions:string[];sources:Record<string,Source>;refreshedAt:string;lastRefresh:string|null;refresh:{state:string;updated:string;detail:string}|null};
 type Summary={value:number|null;min:number|null;max:number|null;count:number;expected:number;coverage:number|null;peakDate:string|null};
 type Results={chart:(Summary&{date:string;through:string})[];resolution:string;summary:Summary;missing:string[];belowCoverage:number;uncached:number;comparison:(Summary&{name:string})[];previous:number|null;stages:string[];job:{state:string;cursor:string;detail:string}|null;refreshedAt:string};
 type Range={start:string;end:string};
@@ -54,6 +55,7 @@ export default function Analytics(){
         {catalog?.sources[hourlyKey]&&<option value="hourly">ERA5-Land hourly-derived daily</option>}</select></label>}</div>
     {error && <p role="alert">{error}</p>}
     {choice==="cover"?<LandCoverAnalytics region={region}/>:catalog?<WeatherView key={series} series={series} factor={choice as Factor} region={region} catalog={catalog}/>:!error&&<p role="status">Loading source availability…</p>}
+    <CloudRefresh/>
     <details className="state-board" onToggle={e=>setShowReference(e.currentTarget.open)}><summary>Static Reference</summary>{showReference && <><label>Reference factor <select value={reference} onChange={e=>setReference(e.target.value)}>{Object.entries(references).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}</select></label><ReferenceView key={region+reference} region={region} factor={reference}/></>}</details>
   </div>;
 }
@@ -145,7 +147,7 @@ function WeatherView({factor,series,region,catalog}:{factor:Factor;series:string
         <Bar dataKey="value" name={info.name} maxBarSize={19}>{complete.map(r=><Cell key={r.name} fill={r.name===region?"#324e3d":colors[catalog.regions.indexOf(r.name)%colors.length]}/>)}</Bar></ComposedChart></ResponsiveContainer>}
         {missing.length>0&&<p>Incomplete regions · {missing.map(r=>r.name).join(", ")}</p>}</details>
       <footer className="analytics-meta"><p>{source.product} · {result.stages.join(", ")} · Latest complete cached day in {region} · {source.latest[region]??"unavailable"} UTC</p><p>Latest source timestamp · {source.sourceTimestamp} · Cache updated {localTime(result.refreshedAt)} MYT</p>
-      <p>Last successful scheduled refresh · {catalog.lastRefresh?localTime(catalog.lastRefresh)+" MYT":"pending"}</p><p>Scheduled source check · {catalog.refresh?.state??"pending"} {catalog.refresh&&localTime(catalog.refresh.updated)+" MYT"} {catalog.refresh?.detail}</p></footer></>}
+      <p>{catalog.refreshMode==="cloud"?"Last synced cloud publication":"Last successful scheduled refresh"} · {catalog.lastRefresh?localTime(catalog.lastRefresh)+" MYT":"pending"}</p><p>{catalog.refreshMode==="cloud"?"Snapshot status":"Scheduled source check"} · {catalog.refresh?.state??"pending"} {catalog.refresh&&localTime(catalog.refresh.updated)+" MYT"} {catalog.refresh?.detail}</p></footer></>}
   </>;
 }
 

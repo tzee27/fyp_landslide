@@ -1,0 +1,53 @@
+﻿name: Environmental data refresh
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: Six-hour UTC window from Cloudflare
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: environment-publication
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLOUD_REFRESH_URL: ${{ vars.CLOUD_REFRESH_URL }}
+      EARTH_ENGINE_PROJECT: ${{ vars.EARTH_ENGINE_PROJECT }}
+      EARTH_ENGINE_USE_ADC: "1"
+      CLOUD_SLOT: ${{ inputs.slot }}
+      PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: true
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /app/backend/*.py
+            /app/backend/requirements*.txt
+            /data/dashboard/environmental/gaul-2015-states.geojson
+            /data/raw/references/boundary/mys_admin0.geojson
+      - name: Verify national and state boundary inputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for path in ("data/dashboard/environmental/gaul-2015-states.geojson", "data/raw/references/boundary/mys_admin0.geojson"):
+              assert json.loads(Path(path).read_bytes())["features"], path
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_EE_SERVICE_ACCOUNT }}
+      - run: pip install -r app/backend/requirements.txt -r app/backend/requirements-pilot.txt
+      - run: python app/backend/cloud_publication.py

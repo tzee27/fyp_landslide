@@ -1,0 +1,496 @@
+{
+  "assessmentDate": "2023-01-01",
+  "modelVersion": "dfe580544f6c",
+  "scoredCells": 3466,
+  "plannedCells": 3827,
+  "processedCells": 3827,
+  "unprocessedCells": 0,
+  "unscoredProcessedCells": 361,
+  "modelSha": "dfe580544f6cc1f1b401673db03d6607c355ec6eaaceadc02a871909f17f4868",
+  "coverageDigest": "c4aa6a58ff3ab6d71cbdc4be9c8403deab005e9847f765262d9954e39df3005a",
+  "tiles": [
+    {
+      "id": "100_1",
+      "scored": 11,
+      "cells": 18,
+      "digest": "cb6cbdb66f064cd20cbbf22d9516bf15a53e3763999ae3aee143a9c500f19e02",
+      "processedAt": "2026-11-26T08:23:23.632110+00:00"
+    },
+    {
+      "id": "100_2",
+      "scored": 45,
+      "cells": 55,
+      "digest": "2e46bb112c972e0f082ab7c59a7c39c4141a9bd7da7027933ecb618c9180da52",
+      "processedAt": "2026-11-27T12:59:43.815003+00:00"
+    },
+    {
+      "id": "100_3",
+      "scored": 18,
+      "cells": 32,
+      "digest": "b5b4f59752419250cd2bc8a8f1c4816fd57a888d8ebc31ddd0d17eb79ca1b1d2",
+      "processedAt": "2026-11-27T12:59:44.099416+00:00"
+    },
+    {
+      "id": "100_6",
+      "scored": 0,
+      "cells": 1,
+      "digest": "753635a811ceac1a6fe6f1bbbc6c9a4c30d7608167d512eb5df4a25e56e1f1b3",
+      "processedAt": "2026-11-27T12:59:44.269142+00:00"
+    },
+    {
+      "id": "105_1",
+      "scored": 2,
+      "cells": 3,
+      "digest": "5de08b4babccaa988a9f48b225a85302ad48e547dc2f4679dc2cdff549d6949f",
+      "processedAt": "2026-11-27T12:59:44.509088+00:00"
+    },
+    {
+      "id": "105_2",
+      "scored": 18,
+      "cells": 21,
+      "digest": "3c6d1a3850dd0aaf3d3216139012932bdc55d6719dde70aa86f0f88c52c57111",
+      "processedAt": "2026-11-27T12:59:44.719147+00:00"
+    },
+    {
+      "id": "106_1",
+      "scored": 69,
+      "cells": 76,
+      "digest": "12ccfffc78a4c96f7551ca377464332634da5f16edef9cb156c744bd281bb472",
+      "processedAt": "2026-11-27T12:59:44.990232+00:00"
+    },
+    {
+      "id": "106_2",
+      "scored": 18,
+      "cells": 23,
+      "digest": "5d0836afb88e77b1254962246fa1cd43ab18377d1db5baa79b8fcffe6fc05e6a",
+      "processedAt": "2026-11-26T08:23:43.423770+00:00"
+    },
+    {
+      "id": "107_1",
+      "scored": 63,
+      "cells": 77,
+      "digest": "1f71f3e67ac604c29ce7161af76f15b90438a75c5ec06c58e839982ac4d58001",
+      "processedAt": "2026-11-27T12:59:45.347839+00:00"
+    },
+    {
+      "id": "107_2",
+      "scored": 73,
+      "cells": 85,
+      "digest": "c670fd866e74319a192317dd5a6486ea1a8183109844577a323b0f8bfc7a58a2",
+      "processedAt": "2026-11-27T12:59:45.700249+00:00"
+    },
+    {
+      "id": "107_3",
+      "scored": 31,
+      "cells": 47,
+      "digest": "34b597f60450481206e8218fa7f4f2be6053d39d8cf5153c70f0d144b019f64b",
+      "processedAt": "2026-11-27T12:59:46.058142+00:00"
+    },
+    {
+      "id": "108_1",
+      "scored": 23,
+      "cells": 27,
+      "digest": "086311c875f462f9040de9028df65d8914cec2bc2803fe42e601b91964f2ed23",
+      "processedAt": "2026-11-27T12:59:46.324884+00:00"
+    },
+    {
+      "id": "108_2",
+      "scored": 94,
+      "cells": 100,
+      "digest": "8f2ce0bce586896c6ec933403d58bb6ae21e59702aeb21f2049e34f457bb3404",
+      "processedAt": "2026-11-26T08:24:20.994933+00:00"
+    },
+    {
+      "id": "108_3",
+      "scored": 80,
+      "cells": 88,
+      "digest": "907ccd9529ed28e5fbbcdd77f27e5b6d3e06e48843c503f58686b190e35ca0e7",
+      "processedAt": "2026-11-26T08:24:22.318032+00:00"
+    },
+    {
+      "id": "108_4",
+      "scored": 0,
+      "cells": 1,
+      "digest": "ab69e3062b96472246b7b8bcf4a00732ad85ed67070b0954938a0b8c04a4807c",
+      "processedAt": "2026-11-26T08:24:16.626619+00:00"
+    },
+    {
+      "id": "109_1",
+      "scored": 31,
+      "cells": 38,
+      "digest": "d1a4e769e86e5102a1c7b74d86c10b2b93d87121b60f33972c4f6bac3a6c01a0",
+      "processedAt": "2026-11-27T12:59:46.570515+00:00"
+    },
+    {
+      "id": "109_2",
+      "scored": 99,
+      "cells": 100,
+      "digest": "1dc06d1b0a483b4f28c9d44b54954cff850ee061f64729368f655532c086f8bb",
+      "processedAt": "2026-11-26T08:24:36.575935+00:00"
+    },
+    {
+      "id": "109_3",
+      "scored": 93,
+      "cells": 100,
+      "digest": "fbc27cf9b3b2630c972472ce5f35e68a631cf95786a8e97ba59ccc38629b9091",
+      "processedAt": "2026-11-26T08:24:39.502194+00:00"
+    },
+    {
+      "id": "109_4",
+      "scored": 75,
+      "cells": 77,
+      "digest": "748bee05e7b2fb7f848ee6c7c7027cb2f32469d4b51c79366aba6a165123ab82",
+      "processedAt": "2026-11-26T08:24:46.382319+00:00"
+    },
+    {
+      "id": "109_5",
+      "scored": 14,
+      "cells": 17,
+      "digest": "1af69ca769802b92a156390f56369a0eca25d3b0a9929bfe299439b2d31924ae",
+      "processedAt": "2026-11-27T12:59:46.807592+00:00"
+    },
+    {
+      "id": "110_1",
+      "scored": 12,
+      "cells": 13,
+      "digest": "b302b35dc31e0a734cee21ed69bb103ffa7d037e0fda5e7c22c2f1cd79cae442",
+      "processedAt": "2026-11-27T12:59:47.028051+00:00"
+    },
+    {
+      "id": "110_2",
+      "scored": 79,
+      "cells": 82,
+      "digest": "1688968f153aaa40308cd5148533edb0f117dd0b7eb67954e9c0fd5e03c6cdf2",
+      "processedAt": "2026-11-27T12:59:47.290857+00:00"
+    },
+    {
+      "id": "110_3",
+      "scored": 98,
+      "cells": 100,
+      "digest": "6f6e5bb8c04262f12940face365cb74b2519ea0650531fd932dc397dcfc39034",
+      "processedAt": "2026-11-27T12:59:47.613411+00:00"
+    },
+    {
+      "id": "110_4",
+      "scored": 100,
+      "cells": 100,
+      "digest": "15f0065fd907566d039ffbe83492259d470deb37ce040813e4884b8f973f9807",
+      "processedAt": "2026-11-27T12:59:47.905394+00:00"
+    },
+    {
+      "id": "110_5",
+      "scored": 66,
+      "cells": 71,
+      "digest": "e86036bdd8e607f627292702ff92ea7bba8b539a217879634160746e4fef008f",
+      "processedAt": "2026-11-27T12:59:48.154056+00:00"
+    },
+    {
+      "id": "110_6",
+      "scored": 6,
+      "cells": 6,
+      "digest": "4c0bcbac25083b87b8f5d30495814ee196d18b988f746ae477fdf0db2e30671e",
+      "processedAt": "2026-11-26T08:25:22.275401+00:00"
+    },
+    {
+      "id": "111_3",
+      "scored": 23,
+      "cells": 25,
+      "digest": "21090ecb0cb3abd7bf70ecb3f9bcddeb868550986adc07609d9f247f58f5934e",
+      "processedAt": "2026-11-27T12:59:48.462725+00:00"
+    },
+    {
+      "id": "111_4",
+      "scored": 53,
+      "cells": 58,
+      "digest": "8355262bab3c63bb8a74049facd5f7464a3be497ae48c917ff093f2fb7d96369",
+      "processedAt": "2026-11-27T12:59:48.812578+00:00"
+    },
+    {
+      "id": "111_5",
+      "scored": 82,
+      "cells": 85,
+      "digest": "770975552ac3175c94e7d8c0727af6fa104a3150f75a0d98b3eb46e1f6d269c4",
+      "processedAt": "2026-11-27T12:59:49.058068+00:00"
+    },
+    {
+      "id": "111_6",
+      "scored": 76,
+      "cells": 83,
+      "digest": "f19e57f793fc516fc00a9826ec9efa17b0d9c0c2997801bbe0d8c15d2e6e78fc",
+      "processedAt": "2026-11-27T12:59:49.324921+00:00"
+    },
+    {
+      "id": "111_7",
+      "scored": 17,
+      "cells": 20,
+      "digest": "0fda5b0fd3600fe2afd9e93d9517c261d8c37b810f2f7959b5269cb03eb327cf",
+      "processedAt": "2026-11-27T12:59:49.625575+00:00"
+    },
+    {
+      "id": "112_5",
+      "scored": 52,
+      "cells": 52,
+      "digest": "d184c82ca06653e1cc901cfca39171f5336db1d38b711341ada2a8c1f5eadf3e",
+      "processedAt": "2026-11-27T12:59:50.010096+00:00"
+    },
+    {
+      "id": "112_6",
+      "scored": 96,
+      "cells": 100,
+      "digest": "29583dd79bcdb0070d5c79bf706c91a590248831938205ad6977aa4719e73237",
+      "processedAt": "2026-11-27T12:59:50.330781+00:00"
+    },
+    {
+      "id": "112_7",
+      "scored": 97,
+      "cells": 100,
+      "digest": "22693153dbc8407f6ed7c057ea28060166d820cdbffc44f82b7f32edfcf756d9",
+      "processedAt": "2026-11-26T08:26:13.583592+00:00"
+    },
+    {
+      "id": "112_8",
+      "scored": 53,
+      "cells": 57,
+      "digest": "e83046f04b0e1096b0c39e2f034ba69e403beb2f9108e6ba8ed8a6e3025f8851",
+      "processedAt": "2026-11-27T12:59:50.652770+00:00"
+    },
+    {
+      "id": "112_9",
+      "scored": 6,
+      "cells": 8,
+      "digest": "36a8b397e4ce31c8b7b05b25e866aae3791e2d7bd945cca92a370a4844ea7d60",
+      "processedAt": "2026-11-27T12:59:50.874300+00:00"
+    },
+    {
+      "id": "113_5",
+      "scored": 62,
+      "cells": 63,
+      "digest": "0d6a9df1d2195571c9488ac8fee6f15a18d7d2e67fb7a7cdd34162aa8d9abf06",
+      "processedAt": "2026-11-27T12:59:51.152758+00:00"
+    },
+    {
+      "id": "113_6",
+      "scored": 99,
+      "cells": 100,
+      "digest": "2f54e61156789c06d60e13084ac30ed684319ce231b2521ed95e118f0eac9d48",
+      "processedAt": "2026-11-27T12:59:51.500291+00:00"
+    },
+    {
+      "id": "113_7",
+      "scored": 79,
+      "cells": 91,
+      "digest": "750743c699bf226c0c248c2c57ff0dd53407a178150606658eba314a9d1c226e",
+      "processedAt": "2026-11-27T12:59:51.869220+00:00"
+    },
+    {
+      "id": "113_8",
+      "scored": 39,
+      "cells": 48,
+      "digest": "052e4f1c43db7401b500c87d0b796b395870932843473cc82b2b44c99bf13d43",
+      "processedAt": "2026-11-27T12:59:52.155135+00:00"
+    },
+    {
+      "id": "113_9",
+      "scored": 8,
+      "cells": 11,
+      "digest": "e1b8a6ad72b316229387f022be82c7a9dd7c1b9fe6b47d2e7d830fcac34a24e0",
+      "processedAt": "2026-11-27T12:59:52.476711+00:00"
+    },
+    {
+      "id": "114_5",
+      "scored": 28,
+      "cells": 44,
+      "digest": "75b99251321029c533ab50625d861fb25a9977be9c1587fb0a33ac44a1abf5b9",
+      "processedAt": "2026-11-27T12:59:52.779660+00:00"
+    },
+    {
+      "id": "114_6",
+      "scored": 70,
+      "cells": 83,
+      "digest": "59412ffb67736c0385b36468276d8df37cae80445266d719ce0c0f9cf78fa677",
+      "processedAt": "2026-11-27T12:59:53.106621+00:00"
+    },
+    {
+      "id": "114_7",
+      "scored": 22,
+      "cells": 29,
+      "digest": "cd6de53f010d9b0ff50be0b611906b81a5a02d6b389fc073ebb0c9c47fb99609",
+      "processedAt": "2026-11-27T12:59:53.419426+00:00"
+    },
+    {
+      "id": "115_5",
+      "scored": 0,
+      "cells": 1,
+      "digest": "9ad0f60dd20d6aaab0aa7050f6d132fdd399dca5b9e04646e8f892120dd3c5f5",
+      "processedAt": "2026-11-27T12:59:53.624634+00:00"
+    },
+    {
+      "id": "115_6",
+      "scored": 4,
+      "cells": 6,
+      "digest": "002ed0761b5f922d38bcf5a7ce083c9ab4a3d1e21c22aecf15ffbc3e997bed75",
+      "processedAt": "2026-11-27T12:59:53.866767+00:00"
+    },
+    {
+      "id": "96_5",
+      "scored": 0,
+      "cells": 3,
+      "digest": "e10f8b3273eee7906a78d406ada08321a0bcfaf61400875407f1540ba083f3b0",
+      "processedAt": "2026-11-27T12:59:54.062952+00:00"
+    },
+    {
+      "id": "96_6",
+      "scored": 17,
+      "cells": 25,
+      "digest": "675e0862b542bdce80db6c8b13e6c556cbb2919374e7e96f981b71a98e271a50",
+      "processedAt": "2026-11-27T12:59:54.292820+00:00"
+    },
+    {
+      "id": "96_7",
+      "scored": 19,
+      "cells": 31,
+      "digest": "b512de4eac238e527fa9b5f977dce2a42f1c7e2e02e73493fbff7416b11a6d0b",
+      "processedAt": "2026-11-27T12:59:54.501866+00:00"
+    },
+    {
+      "id": "96_8",
+      "scored": 21,
+      "cells": 31,
+      "digest": "3902cef424f337c9b537d6fc8f59730a7431ac9c36bd89ae28690395528f565c",
+      "processedAt": "2026-11-27T12:59:54.742365+00:00"
+    },
+    {
+      "id": "97_3",
+      "scored": 19,
+      "cells": 21,
+      "digest": "1a604790672bd8226e42854ef496dec837d8af18f15e3c0b7a0ba24a3dd9dc85",
+      "processedAt": "2026-11-26T08:27:49.633322+00:00"
+    },
+    {
+      "id": "97_4",
+      "scored": 50,
+      "cells": 57,
+      "digest": "b4910621f7a33f18c4fb657f283d4c486c861407c82e6dd5f2e84a8b1bc5ba6f",
+      "processedAt": "2026-11-27T12:59:55.025759+00:00"
+    },
+    {
+      "id": "97_5",
+      "scored": 85,
+      "cells": 100,
+      "digest": "5d61cd74b1511bb6ba8b33b398154cd0e0e868bf08b93f73157b30edc3dca6f4",
+      "processedAt": "2026-11-26T08:28:00.798819+00:00"
+    },
+    {
+      "id": "97_6",
+      "scored": 94,
+      "cells": 100,
+      "digest": "aa6ee6bfc8e9f44c39860dda3580ea9642fb936f28160bec3b3b38ce9d6cb560",
+      "processedAt": "2026-11-26T08:28:23.134849+00:00"
+    },
+    {
+      "id": "97_7",
+      "scored": 77,
+      "cells": 79,
+      "digest": "21bfefdba8b00f242a8ad448c6ef56aac9e444e1b5ba72fae082d25148b40435",
+      "processedAt": "2026-11-27T12:59:55.380173+00:00"
+    },
+    {
+      "id": "97_8",
+      "scored": 10,
+      "cells": 11,
+      "digest": "2af008bee3bb4557985f0651a1c757d8c008deaa301d939c887b461d7a981b22",
+      "processedAt": "2026-11-26T08:28:16.401337+00:00"
+    },
+    {
+      "id": "98_2",
+      "scored": 16,
+      "cells": 19,
+      "digest": "65ac23f8f8bd139960b4a214f491331cb9f129615f3ab1941966504d5d2cca67",
+      "processedAt": "2026-11-26T08:28:40.001725+00:00"
+    },
+    {
+      "id": "98_3",
+      "scored": 92,
+      "cells": 94,
+      "digest": "85b8711390f902a1174be60d7ee93bc3e15f936a9b9d3539cea07cbe49ed5fbe",
+      "processedAt": "2026-11-27T12:59:55.742395+00:00"
+    },
+    {
+      "id": "98_4",
+      "scored": 93,
+      "cells": 100,
+      "digest": "1e1280622d1620aa781fd188e04b7ec7cb84af2a80903f42e2f8108e8f196683",
+      "processedAt": "2026-11-26T08:29:21.854502+00:00"
+    },
+    {
+      "id": "98_5",
+      "scored": 96,
+      "cells": 100,
+      "digest": "04455ed85d718878686d2f9ffc50efb2a97fa7ecc15b6269bb07074feefa5356",
+      "processedAt": "2026-11-27T12:59:56.149318+00:00"
+    },
+    {
+      "id": "98_6",
+      "scored": 99,
+      "cells": 100,
+      "digest": "c7cbfd5b8009a81ac8a54e35f868891cf4d33f0e273421ac5054b722721292ea",
+      "processedAt": "2026-11-27T12:59:56.564551+00:00"
+    },
+    {
+      "id": "98_7",
+      "scored": 72,
+      "cells": 74,
+      "digest": "682de29d0b9cb808708301400fb41e18e1940e40b5afc9061f8f4450af8b88eb",
+      "processedAt": "2026-11-27T12:59:56.937112+00:00"
+    },
+    {
+      "id": "99_1",
+      "scored": 10,
+      "cells": 14,
+      "digest": "084402a70d28985fcdadfe8693c9ba4c6c7587316971481ddaee583abc3cdca8",
+      "processedAt": "2026-11-27T12:59:57.292672+00:00"
+    },
+    {
+      "id": "99_2",
+      "scored": 85,
+      "cells": 89,
+      "digest": "23aac67302e32567c09212668ab0f9b91ab17df8ffd6f4fddeb92cd3548ff994",
+      "processedAt": "2026-11-27T12:59:57.648280+00:00"
+    },
+    {
+      "id": "99_3",
+      "scored": 88,
+      "cells": 96,
+      "digest": "9cffc57dad6857787ac1b6e76099ceaa51041933c00bb8cec1e8cebd4700a927",
+      "processedAt": "2026-11-27T12:59:58.005668+00:00"
+    },
+    {
+      "id": "99_4",
+      "scored": 79,
+      "cells": 85,
+      "digest": "322914e08b412bef5d853975ede38fbd0f471e0de422ee0ce6895e13cacd983c",
+      "processedAt": "2026-11-27T12:59:58.320220+00:00"
+    },
+    {
+      "id": "99_5",
+      "scored": 84,
+      "cells": 88,
+      "digest": "ad48eb71974810a7d5300f8f3bb1e3fe6dd31d05374d2b23333d54fc4ff4e5e6",
+      "processedAt": "2026-11-27T12:59:58.703366+00:00"
+    },
+    {
+      "id": "99_6",
+      "scored": 65,
+      "cells": 72,
+      "digest": "a9dba1851ad6e9e61158993897949c2f76840bbf6b5870959279e8cf11f31f97",
+      "processedAt": "2026-11-27T12:59:58.991219+00:00"
+    },
+    {
+      "id": "99_7",
+      "scored": 11,
+      "cells": 16,
+      "digest": "83a6afd56317a5514781b1e212ef17906b7a27d30c9f3e8c6841713022d9fbb1",
+      "processedAt": "2026-11-27T12:59:59.216119+00:00"
+    }
+  ]
+}

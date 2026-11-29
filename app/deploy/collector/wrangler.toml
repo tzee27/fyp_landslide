@@ -1,0 +1,23 @@
+name = "landslide-collector-test"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+GITHUB_REPO = "tzee27/fyp_landslide"
+GITHUB_REF = "main"
+MOCK_MODE = "false"
+ENABLE_CRON = "true"
+ENABLE_COOLR = "true"
+ENABLE_GDELT = "true"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "landslide-test-db"
+database_id = "7f33a1ae-be7e-42a0-9207-fc5df7046d5e"
+# Optional when a compressed file exceeds the D1 storage threshold
+# [[r2_buckets]]
+# binding = "MAPS"
+# bucket_name = "landslide-environment"

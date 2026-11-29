@@ -11,7 +11,7 @@ from rasterio.io import MemoryFile
 from rasterio.transform import from_bounds
 from rasterio.warp import transform_bounds, transform_geom
 
-from environmental_analytics import SOURCES, observations, period_image
+from environmental_analytics import SOURCES, observations, period_image, initialize_earth_engine
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/frontend/public/data"
@@ -23,7 +23,7 @@ def export_daily_map(project, factor, day):
     rows = observations()["rows"]
     if not any(r["factor"]==factor and r["date"]==key and r["region"]=="Whole Malaysia" and r["coverage"]>=.95 for r in rows):
         raise ValueError("A complete national observation must be exported first.")
-    ee.Initialize(project=project)
+    initialize_earth_engine(ee,project)
     product = period_image(ee, factor, day)
     if product is None:
         raise ValueError("Incomplete source timestamps.")

@@ -1,3 +1,4 @@
+import {CloudRefresh} from "../components/CloudRefresh";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
@@ -302,6 +303,7 @@ export default function Incidents() {
           )}
         </div>
       </DataGate>
+      {!isDemo && <CloudRefresh incidents/>}
     </div>
   );
 }
