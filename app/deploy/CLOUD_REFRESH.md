@@ -40,4 +40,29 @@ Cloudflare Free includes 100,000 Worker requests/day, 10 ms CPU/invocation, 5 mi
 
 Both local development ports (5173 and 8000) were stopped during the acceptance window. Native Cloudflare Cron recorded the susceptibility manifest check at 02:16 MYT and the Earth Engine catalogue check at 02:30 MYT. The independent NASA COOLR task fetched eight Malaysia-tagged source records at 02:30 MYT. GDELT logged rate limits and timeouts and retried; its failure did not advance its successful-update timestamp. The local dashboard was then restored, and Chrome confirmed the Environmental Analytics status panel and Incident Monitor cloud feed displayed remote successes.
 
-The previous locally processed snapshot was uploaded once and restored from the deployed endpoint into an empty directory: 18 verified artifacts, 23,088 distinct observations. A repeat restore reproduced the same rows. This bootstrap is the only tested Python publication so far. Acceptance of hosted Earth Engine processing still requires a GitHub runner execution using the workload identity and a subsequent successful publication. The local notebook/model-training pipeline was outside this deployment.
+The previous locally processed snapshot was uploaded once and restored from the deployed endpoint into an empty directory: 18 verified artifacts, 23,088 distinct observations. A repeat restore reproduced the same rows. This was the tested status on 29 November; the later verification below supersedes its hosted-processing limitation.
+
+## Verification and restricted research integration, 30 November 2026
+
+Cloudflare's 06:00 UTC slot dispatched GitHub workflow run 15 at 06:00:40 UTC. Both dispatch and Python publication succeeded with one attempt. Publication completed at 06:02:16 UTC (14:02:16 MYT), and all 30 public environmental artifact hashes were downloaded and verified. This verifies the existing environmental scheduler, not execution of the newly added research steps.
+
+The optional research steps are in the same workflow and concurrency group. They restore persistent private state before invoking the existing `temporal_national.py --latest` command. The private state contains the frozen candidate, metadata, development-only support bounds, national static grid/features, and dated completed assessments. No held-out predictor table is transferred. Scikit-learn remains pinned by `requirements-model.txt`.
+
+Before enabling those steps:
+
+1. Deploy the reviewed Worker changes and apply the additive `research_blobs` and `research_releases` tables from `schema.sql` to the existing D1 database.
+2. Provision a dedicated `RESEARCH_TOKEN` in the Worker and as a GitHub Actions secret. Do not reuse or expose it as a frontend variable.
+3. From the verified local research environment, set `CLOUD_REFRESH_URL` and `RESEARCH_TOKEN`, then run `python app/backend/cloud_publication.py --research-publish` once to seed the private bootstrap and assessment history. This command uploads restricted research data; do not use the public environmental manifest for it.
+4. Confirm authorised `/research/latest` and `/research/blob/<digest>` reads work, unauthorised reads fail, and the same private digest cannot be retrieved at `/api/blob/<digest>`.
+5. Set repository variable `ENABLE_RESEARCH_REFRESH=true`. Observe one real scheduled run, its inference status and subsequent private restore before claiming hosted research automation is verified.
+6. For a private dashboard follower, configure `RESEARCH_TOKEN` alongside `CLOUD_REFRESH_URL` on FastAPI. The existing publication-following loop restores completed research state and synchronises cloud reports into the existing review database. Keep research access restricted at the deployment boundary; the local opt-in preview is not an internet authentication system.
+
+Private objects are content-addressed gzip streams divided into chunks below 850,001 bytes. They use separate D1 tables and authenticated routes; no R2 binding or paid service was enabled. Dated history is retained in each release manifest. Restoration validates hashes, model/feature contracts, every tile, geometry, support label and score before installing a dated assessment. Existing differing immutable bootstrap inputs cause a failure instead of an overwrite.
+
+The support-reference SHA-256 pinned in the workflow is `f80ca7cc901e0eb6984b9d32c99c2e3c3078f260461b182fc398ae60bc8639f4`. It contains only development bounds and frozen provenance. `LANDSLIDE_SUPPORT_REFERENCE` and `LANDSLIDE_SUPPORT_REFERENCE_SHA256` enable that preflight on ephemeral runners.
+
+Dynamic World failure now restores its prior component files and records stale/failed status in the environmental job detail while independent observations continue. Required predictor failures still block inference. Requests use bounded retries; scheduler attempts are capped at three per slot. A known configuration-blocked Python publication prevents redispatch until configuration is repaired and `RETRY_BLOCKED_CONFIGURATION=true` is explicitly set for retry. Disable that override again after recovery.
+
+For non-local incident review, configure `INCIDENT_REVIEW_TOKEN` on the backend and provide it through an authenticated reviewer client or trusted access proxy. When configured it is required even for loopback requests. Do not embed reviewer secrets in frontend bundles. Local research review remains loopback-only when no token is configured.
+
+The private storage round trip, unauthorised access rejection, public/private blob separation, concurrency conflicts, staging rollback and annual reuse have been tested with isolated fixtures. The private Worker deployment, secret provisioning, initial real upload and first hosted research run remain external configuration steps; none was performed during this implementation.

@@ -3,6 +3,40 @@ const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'
 const digestPattern=/^[a-f0-9]{64}$/;
 export async function artifacts(req,env,path){
  const db=env.DB;
+ if(path.startsWith('/research/')){
+   if(!env.RESEARCH_TOKEN || req.headers.get('Authorization')!=='Bearer '+env.RESEARCH_TOKEN)return reply(null,401);
+   const hash=path.split('/').at(-1);
+   if(path==='/research/latest' && req.method==='GET'){
+     const row=await db.prepare('SELECT version,published,manifest FROM research_releases ORDER BY published DESC LIMIT 1').first();
+     return reply(row?{...row,manifest:JSON.parse(row.manifest)}:null);
+   }
+   if(path.startsWith('/research/blob/') && digestPattern.test(hash)){
+     if(req.method==='GET'){
+       const bytes=await db.prepare('SELECT data FROM research_blobs WHERE digest=?').bind(hash).first('data');
+       return bytes?new Response(new Uint8Array(bytes),{headers:{'Cache-Control':'private,no-store','Content-Type':'application/octet-stream'}}):reply(null,404);
+     }
+     if(req.method==='PUT'){
+       const body=await req.arrayBuffer();
+       if(body.byteLength>=900000)return reply({error:'Research chunk exceeds D1 limit'},413);
+       if(hex(await crypto.subtle.digest('SHA-256',body))!==hash)return reply(null,400);
+       await db.prepare('INSERT OR IGNORE INTO research_blobs VALUES(?,?)').bind(hash,body).run();
+       return reply({stored:true});
+     }
+   }
+   if(path==='/research/finish' && req.method==='POST'){
+     const {version,parent,manifest}=await req.json();
+     if(!digestPattern.test(version)||!manifest||typeof manifest!=='object'||Array.isArray(manifest))return reply(null,400);
+     for(const [key,value] of Object.entries(manifest)){
+       if(!key || key.startsWith('/') || key.includes('..') || key.includes('\\') || !Array.isArray(value) || !value.length || value.some(h=>!digestPattern.test(h)))return reply(null,400);
+     }
+     const hashes=Object.values(manifest).flat();
+     const missing=await db.prepare('SELECT value FROM json_each(?) f WHERE NOT EXISTS (SELECT 1 FROM research_blobs WHERE digest=f.value) LIMIT 1').bind(JSON.stringify(hashes)).first();
+     if(missing)return reply({error:'Missing research artifact'},422);
+     const result=await db.prepare(`INSERT OR IGNORE INTO research_releases SELECT ?,?,? WHERE COALESCE((SELECT version FROM research_releases ORDER BY published DESC LIMIT 1),'')=?`).bind(version,new Date().toISOString(),JSON.stringify(manifest),parent||'').run();
+     return result.meta.changes?reply({stored:true}):reply({error:'Research state advanced; restore latest state'},409);
+   }
+   return reply(null,404);
+ }
  if(path==='/api/publication'){
    const row=await db.prepare('SELECT slot,published,manifest FROM publications ORDER BY slot DESC LIMIT 1').first();
    return reply(row?{...row,manifest:JSON.parse(row.manifest)}:null);
@@ -38,7 +72,7 @@ export async function artifacts(req,env,path){
    return reply({stored:true});
  }
  if(path==='/internal/finish'&&req.method==='POST'){
-   const {manifest,parent,error,seed}=await req.json();
+   const {manifest,parent,error,seed,components}=await req.json();
    if(!error && (!manifest?.['observations.json']||!manifest?.['source-availability.json']||Object.values(manifest).some(h=>!digestPattern.test(h))))return reply(null,400);
    if(!error){
      const missing=await db.prepare(`SELECT value FROM json_each(?) f WHERE NOT EXISTS
@@ -46,7 +80,7 @@ export async function artifacts(req,env,path){
        (SELECT 1 FROM large_artifacts WHERE digest=f.value) LIMIT 1`).bind(JSON.stringify(manifest)).first();
      if(missing)return reply({error:'Referenced artifact has not been uploaded'},422);
    }
-   const state=error?'failed':'success',detail=error?String(error).slice(0,300):seed?'Bootstrap of existing processed files':'Validated snapshot published';
+   const state=error?'failed':'success',detail=error?String(error).slice(0,300):JSON.stringify({message:seed?'Bootstrap of existing processed files':'Validated snapshot published',components:components||{}});
    const queries=[];
    if(!error)queries.push(db.prepare(`INSERT INTO publications SELECT ?,?,? WHERE
      COALESCE((SELECT max(slot) FROM publications),'')=? AND ?>COALESCE((SELECT max(slot) FROM publications),'')

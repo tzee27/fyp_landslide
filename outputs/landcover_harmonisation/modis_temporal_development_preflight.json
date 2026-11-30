@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-11-29T19:30:00+08:00",
+  "input_rows": 1287,
+  "cases": 429,
+  "controls": 858,
+  "heldout_rows": 0,
+  "earliest_required_year": 2003,
+  "latest_required_year": 2021,
+  "years": {
+    "2003": 6,
+    "2005": 6,
+    "2006": 15,
+    "2007": 21,
+    "2008": 18,
+    "2009": 27,
+    "2010": 54,
+    "2011": 21,
+    "2012": 42,
+    "2013": 81,
+    "2014": 51,
+    "2015": 30,
+    "2016": 66,
+    "2017": 15,
+    "2020": 813,
+    "2021": 21
+  },
+  "sources": {
+    "COOLR": 118,
+    "GFLD": 33,
+    "JMG_archive": 272,
+    "JMG_original": 6,
+    "matched_background": 858
+  },
+  "states": {
+    "Unassigned": 420,
+    "johor": 39,
+    "kedah": 282,
+    "kelantan": 6,
+    "kuala lumpur": 3,
+    "melaka": 6,
+    "negeri sembilan": 318,
+    "pahang": 57,
+    "perak": 12,
+    "sabah": 6,
+    "sarawak": 15,
+    "selangor": 102,
+    "terengganu": 6,
+    "w.p. kuala lumpur": 15
+  }
+}

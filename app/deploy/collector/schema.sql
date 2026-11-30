@@ -33,3 +33,6 @@ CREATE INDEX IF NOT EXISTS refresh_history ON refresh_events(kind,state,at);
 CREATE TABLE IF NOT EXISTS artifact_blobs (digest TEXT PRIMARY KEY, data BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS large_artifacts (digest TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS publications (slot TEXT PRIMARY KEY, published TEXT NOT NULL, manifest TEXT NOT NULL);
+-- Restricted research objects are deliberately separate from publicly readable blobs.
+CREATE TABLE IF NOT EXISTS research_blobs (digest TEXT PRIMARY KEY, data BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS research_releases (version TEXT PRIMARY KEY, published TEXT NOT NULL, manifest TEXT NOT NULL);

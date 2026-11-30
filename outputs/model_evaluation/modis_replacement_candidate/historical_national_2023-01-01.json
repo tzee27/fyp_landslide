@@ -1,0 +1,57 @@
+{
+  "assessment_date": "2023-01-01",
+  "selected_definition": "NO_LANDCOVER_26_FEATURES",
+  "grid_cells": 3827,
+  "numeric_complete_cells": 3241,
+  "scored_cells": 3241,
+  "unscored_cells": 586,
+  "outside_development_range_by_feature": {
+    "elevation_m": 17,
+    "slope_deg": 0,
+    "aspect_sin": 0,
+    "aspect_cos": 0,
+    "profile_curvature_m_inv": 0,
+    "plan_curvature_m_inv": 2,
+    "topographic_wetness_index": 13,
+    "soil_clay_surface": 1,
+    "soil_sand_surface": 0,
+    "soil_silt_surface": 5,
+    "soil_bdod_surface": 38,
+    "road_distance_m": 51,
+    "waterway_distance_m": 235,
+    "ndvi_pre_event": 64,
+    "ndvi_change_2y": 2,
+    "forest_loss_5y_250m_pct": 0,
+    "merit_upstream_area_km2": 45,
+    "merit_hand_m": 0,
+    "rain_1d_mm": 0,
+    "rain_3d_mm": 0,
+    "rain_7d_mm": 0,
+    "rain_14d_mm": 0,
+    "rain_30d_mm": 0,
+    "soil_moisture_7d_m3m3": 2,
+    "runoff_7d_mm": 0,
+    "runoff_30d_mm": 2
+  },
+  "score_quantiles": [
+    -40.87945065440708,
+    -22.33848731467015,
+    -1.2170568170680234,
+    2.7694122927970883,
+    53.919352979650014
+  ],
+  "max_abs_standardized_value_quantiles": [
+    2.9128276994439717,
+    7.595541997058369,
+    13.405403217920407,
+    446.0593209467207
+  ],
+  "ood_policy": {
+    "status": "warning_only",
+    "warning_when": "any predictor is outside the development min/max or max absolute standardized value exceeds 5",
+    "exclusion": "only missing/non-finite predictors are unscored; valid extremes are not clipped",
+    "score_interpretation": "SVM decision margin, not a calibrated probability"
+  },
+  "extreme_cells_audited": 40,
+  "reload_parity_tolerance": 1e-12
+}

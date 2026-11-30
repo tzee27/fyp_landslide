@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" role="img" aria-labelledby="title desc">
+  <title id="title">Dynamic World tree-label rates within GLC-FCS30D categories</title>
+  <desc id="desc">Rates among classified point-years for the provisional 0.60 confidence, two-month annual-mode method.</desc>
+  <rect width="1000" height="540" fill="#fbfaf5"/>
+  <text x="60" y="48" font-family="Arial, sans-serif" font-size="24" fill="#243c32">Tree-label rate within each GLC-FCS30D category</text>
+  <text x="60" y="76" font-family="Arial, sans-serif" font-size="14" fill="#5c6d64">Selected method: 0.60 confidence · ≥2 valid months · annual modal label</text>
+  <line x1="250" y1="110" x2="250" y2="450" stroke="#aab5ae"/>
+  <line x1="425" y1="110" x2="425" y2="450" stroke="#e1e5e1"/>
+  <line x1="600" y1="110" x2="600" y2="450" stroke="#e1e5e1"/>
+  <line x1="775" y1="110" x2="775" y2="450" stroke="#e1e5e1"/>
+  <line x1="950" y1="110" x2="950" y2="450" stroke="#aab5ae"/>
+  <g font-family="Arial, sans-serif" font-size="13" fill="#5c6d64">
+    <text x="245" y="104">0%</text><text x="415" y="104">25%</text><text x="590" y="104">50%</text><text x="765" y="104">75%</text><text x="932" y="104">100%</text>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="15" fill="#243c32">
+    <text x="60" y="145">Landslide · cropland</text><text x="60" y="185">Background · cropland</text><text x="60" y="225">National grid · cropland</text>
+    <text x="60" y="285">Landslide · shrubland</text><text x="60" y="325">Background · shrubland</text><text x="60" y="365">National grid · shrubland</text>
+    <text x="60" y="425">National grid · trees</text>
+  </g>
+  <g fill="#b65d3f">
+    <rect x="250" y="126" width="607" height="24"/><rect x="250" y="166" width="408" height="24"/><rect x="250" y="206" width="648" height="24"/>
+  </g>
+  <g fill="#c7952f">
+    <rect x="250" y="266" width="659" height="24"/><rect x="250" y="306" width="682" height="24"/><rect x="250" y="346" width="689" height="24"/>
+  </g>
+  <rect x="250" y="406" width="698" height="24" fill="#4d8a6a"/>
+  <g font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#243c32">
+    <text x="867" y="144">86.7%</text><text x="668" y="184">58.3%</text><text x="908" y="224">92.6%</text>
+    <text x="919" y="284">94.1%</text><text x="942" y="324">97.5%</text><text x="949" y="364">98.4%</text><text x="958" y="424">99.7%</text>
+  </g>
+  <text x="60" y="485" font-family="Arial, sans-serif" font-size="13" fill="#5c6d64">Denominator: classified point-years in each GLC category. Mangrove is excluded from the tree-agreement row.</text>
+  <text x="60" y="510" font-family="Arial, sans-serif" font-size="13" fill="#5c6d64">These are product-agreement diagnostics, not ground-truth accuracy estimates.</text>
+</svg>

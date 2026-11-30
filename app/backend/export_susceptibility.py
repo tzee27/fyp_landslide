@@ -25,15 +25,18 @@ FEATURE_DIR = ROOT / "data/processed/features"
 ENHANCEMENT = FEATURE_DIR / "historical_environmental_enhancement_recovery_REVIEW.csv"
 TERRAIN = FEATURE_DIR / "terrain_derivatives_v1.csv"
 CATEGORY = "landcover_pre_event_class"
+PINNED_NETWORK = FEATURE_DIR / "temporal_network_2022_development.csv"
 STATIC = """
 elevation_m slope_deg aspect_sin aspect_cos profile_curvature_m_inv plan_curvature_m_inv
 topographic_wetness_index soil_clay_surface soil_sand_surface soil_silt_surface soil_bdod_surface
 road_distance_m waterway_distance_m landcover_pre_event_class ndvi_pre_event ndvi_change_2y
 forest_loss_5y_250m_pct merit_upstream_area_km2 merit_hand_m
 """.split()
-FEATURES = {"static": STATIC, "temporal": STATIC + """
+TEMPORAL_LEGACY = STATIC + """
 rain_1d_mm rain_3d_mm rain_7d_mm rain_14d_mm rain_30d_mm soil_moisture_7d_m3m3 runoff_7d_mm runoff_30d_mm
-""".split()}
+""".split()
+TEMPORAL = [name for name in TEMPORAL_LEGACY if name != CATEGORY]
+FEATURES = {"static": STATIC, "temporal": TEMPORAL}
 EXTRA = "ndvi_pre_event ndvi_change_2y forest_loss_5y_250m_pct runoff_7d_mm runoff_30d_mm merit_upstream_area_km2 merit_hand_m".split()
 DERIVATIVES = STATIC[4:7]
 EXPECTED = {"static": (1308, 660), "temporal": (1287, 642)}
@@ -48,10 +51,11 @@ def dataset_path(branch):
     return ROOT / "data/processed/modelling" / f"{branch}_model_dataset.csv"
 
 
-def development_rows(branch):
-    cols = FEATURES[branch]
+def development_rows(branch, *, legacy=False):
+    cols = TEMPORAL_LEGACY if branch == "temporal" and legacy else FEATURES[branch]
     official = pd.read_csv(EVALUATION / "final_common_features_v1/LinearSVM_folds.csv")
-    signature = hashlib.sha256("|".join(cols).encode()).hexdigest()[:16]
+    comparison_cols = TEMPORAL_LEGACY if branch == "temporal" else cols
+    signature = hashlib.sha256("|".join(comparison_cols).encode()).hexdigest()[:16]
     if set(official.loc[official.branch == branch, "feature_signature"]) != {signature}:
         raise ValueError("Ordered predictors differ from the official comparison.")
     raw = pd.read_csv(dataset_path(branch), low_memory=False).drop(columns=["spatial_block_id"], errors="ignore")
@@ -84,6 +88,18 @@ def development_rows(branch):
     groups = frame.groupby(["matched_event_id", "target"]).size().unstack(fill_value=0)
     if not (groups[0].eq(2) & groups[1].eq(1)).all():
         raise ValueError("Expected one case and two controls per group.")
+    if branch == "temporal" and not legacy:
+        distances = pd.read_csv(PINNED_NETWORK).set_index("sample_id")
+        if len(frame) != 1287 or not distances.index.is_unique or set(distances.index) != set(frame.sample_id):
+            raise ValueError("Pinned OSM distances must match the frozen development IDs.")
+        distances = distances.loc[frame.sample_id]
+        coordinates = ["longitude", "latitude"]
+        np.testing.assert_allclose(distances[coordinates], frame[coordinates], atol=1e-9, rtol=0)
+        columns = ["road_distance_m", "waterway_distance_m"]
+        values = distances[columns].to_numpy(dtype=float)
+        if not np.isfinite(values).all() or (values < 0).any():
+            raise ValueError("Expected finite nonnegative OSM distances in metres.")
+        frame[columns] = values
     return frame
 
 
@@ -116,17 +132,18 @@ def geographic_folds(frame):
 
 
 def pipeline(columns):
-    return Pipeline([
-        ("prep", ColumnTransformer([
+    transformers = [
             ("numeric", Pipeline([
                 ("imputer", SimpleImputer(strategy="median", keep_empty_features=True)),
                 ("scaler", StandardScaler()),
-            ]), [column for column in columns if column != CATEGORY]),
-            ("categorical", Pipeline([
+            ]), [column for column in columns if column != CATEGORY])]
+    if CATEGORY in columns:
+        transformers.append(("categorical", Pipeline([
                 ("imputer", SimpleImputer(strategy="constant", fill_value="Unknown")),
                 ("onehot", OneHotEncoder(handle_unknown="ignore")),
-            ]), [CATEGORY]),
-        ], remainder="drop", sparse_threshold=0)),
+            ]), [CATEGORY]))
+    return Pipeline([
+        ("prep", ColumnTransformer(transformers, remainder="drop", sparse_threshold=0)),
         ("model", SVC(kernel="linear", class_weight="balanced", random_state=SEED)),
     ])
 
@@ -144,9 +161,11 @@ def score_complete_cells(fitted, branch, features):
     """Leave unsupported cells without scores, independently of fitted imputation."""
     if list(features.columns) != FEATURES[branch]:
         raise ValueError("Pilot columns do not match the ordered predictor contract.")
-    numeric = features.drop(columns=CATEGORY).apply(pd.to_numeric, errors="coerce")
-    categories = fitted.named_steps["prep"].named_transformers_["categorical"].named_steps["onehot"].categories_[0]
-    supported = np.isfinite(numeric).all(axis=1) & features[CATEGORY].isin(categories) & features[CATEGORY].ne("Unknown")
+    numeric = features.drop(columns=CATEGORY, errors="ignore").apply(pd.to_numeric, errors="coerce")
+    supported = np.isfinite(numeric).all(axis=1)
+    if CATEGORY in features:
+        categories = fitted.named_steps["prep"].named_transformers_["categorical"].named_steps["onehot"].categories_[0]
+        supported &= features[CATEGORY].isin(categories) & features[CATEGORY].ne("Unknown")
     scores = pd.Series(np.nan, index=features.index, dtype=float)
     if supported.any():
         batch = features.loc[supported].copy()
@@ -164,8 +183,9 @@ def recover_export(branch):
     """Open and verify a trusted model produced by this project exporter."""
     target = OUTPUT / f"{branch}_linear_svm.joblib"
     metadata = json.loads(target.with_suffix(".json").read_text(encoding="utf-8"))
+    expected_features = TEMPORAL_LEGACY if branch == "temporal" and metadata.get("features") == TEMPORAL_LEGACY else FEATURES[branch]
     if (
-        metadata["branch"] != branch or metadata["features"] != FEATURES[branch]
+        metadata["branch"] != branch or metadata["features"] != expected_features
         or metadata["threshold"] != 0.0 or metadata["model_sha256"] != digest(target)
         or metadata["scikit_learn"] != sklearn.__version__
         or metadata["input_sha256"] != source_digests(branch)
@@ -175,14 +195,22 @@ def recover_export(branch):
     estimator = fitted.named_steps["model"]
     if not isinstance(estimator, SVC) or estimator.kernel != "linear" or estimator.class_weight != "balanced":
         raise ValueError("Expected a fitted balanced linear SVC.")
-    frame = development_rows(branch).set_index("sample_id")
+    frame = development_rows(branch, legacy=(expected_features == TEMPORAL_LEGACY)).set_index("sample_id")
     references = metadata["reference_scores"]
-    scores = decision_scores(fitted, branch, frame.loc[list(references), FEATURES[branch]])
+    batch = frame.loc[list(references), expected_features]
+    if list(fitted.feature_names_in_) != expected_features:
+        raise ValueError("Saved model feature order differs from its verified metadata.")
+    scores = fitted.decision_function(batch)
     np.testing.assert_allclose(scores, list(references.values()), atol=1e-12, rtol=0)
     return fitted, metadata
 
 
 def export(branch):
+    if branch == "temporal":
+        raise ValueError(
+            "Temporal export is fixed at the approved C=1.0 configuration; "
+            "use export_fixed('temporal', 1.0, decision) instead of parameter search."
+        )
     frame = development_rows(branch)
     folds, audit = geographic_folds(frame)
     cols = FEATURES[branch]
@@ -214,15 +242,64 @@ def export(branch):
     return metadata
 
 
+def export_fixed(branch, selected_c, decision):
+    """Fit a deployment artifact with an already approved configuration.
+
+    This deliberately performs no parameter search and never reads held-out rows
+    for fitting. Validation results remain the responsibility of Notebook 04.
+    """
+    if branch == "temporal":
+        raise ValueError(
+            "The active temporal artifact is protected. Generate the fixed C=1.0 "
+            "research candidate with validate_modis_replacement.py."
+        )
+    if not np.isfinite(selected_c) or selected_c <= 0:
+        raise ValueError("The approved deployment C must be positive and finite.")
+    frame = development_rows(branch)
+    cols = FEATURES[branch]
+    fitted = pipeline(cols).set_params(model__C=float(selected_c))
+    fitted.fit(frame[cols], frame.target)
+    samples = frame.iloc[:5]
+    reference = decision_scores(fitted, branch, samples[cols])
+    OUTPUT.mkdir(exist_ok=True)
+    target = OUTPUT / f"{branch}_linear_svm.joblib"
+    temporary = target.with_suffix(".tmp")
+    joblib.dump(fitted, temporary, compress=3)
+    reloaded = joblib.load(temporary)
+    np.testing.assert_allclose(
+        decision_scores(reloaded, branch, samples[cols]), reference, atol=1e-12, rtol=0
+    )
+    temporary.replace(target)
+    metadata = {
+        "branch": branch, "algorithm": "balanced linear-kernel SVC",
+        "features": cols, "threshold": 0.0, "selected_c": float(selected_c),
+        "selection_basis": decision,
+        "configuration_status": "provisional fixed deployment configuration",
+        "hyperparameter_search_performed": False,
+        "development_rows": len(frame), "excluded_heldout_rows": EXPECTED[branch][1],
+        "score_type": "decision_function margin, not a probability",
+        "scikit_learn": sklearn.__version__, "pandas": pd.__version__, "numpy": np.__version__,
+        "input_sha256": source_digests(branch), "model_sha256": digest(target),
+        "reference_scores": dict(zip(samples.sample_id, reference.tolist(), strict=True)),
+    }
+    target.with_suffix(".json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    return metadata
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("branch", choices=FEATURES, nargs="+")
-    for branch in parser.parse_args().branch:
+    parser.add_argument("--fixed-c", type=float)
+    parser.add_argument("--decision", default="Explicit deployment decision; see model metadata.")
+    args = parser.parse_args()
+    for branch in args.branch:
         target = OUTPUT / f"{branch}_linear_svm.joblib"
         if target.exists() or target.with_suffix(".json").exists():
             _, result = recover_export(branch)
             action = "recovered"
+        elif args.fixed_c is not None:
+            result = export_fixed(branch, args.fixed_c, args.decision)
+            action = "exported with fixed approved configuration"
         else:
-            result = export(branch)
-            action = "exported"
+            raise ValueError("No deployment artifact exists; pass --fixed-c to avoid an implicit parameter search.")
         print(f"{branch}: {action}, {result['development_rows']} development rows, C={result['selected_c']}, reload parity OK")

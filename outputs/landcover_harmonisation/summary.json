@@ -1,0 +1,172 @@
+{
+  "method": {
+    "dataset": "GOOGLE/DYNAMICWORLD/V1",
+    "resolution_metres": 10,
+    "top1_probability_threshold": 0.6,
+    "minimum_valid_months": 3,
+    "annual_rule": "mode of monthly confident top-1 labels",
+    "heldout_used": false
+  },
+  "groups": {
+    "all": {
+      "rows": 4661,
+      "classified_both": 2316,
+      "primary_comparable": 2239,
+      "overall_broad_agreement": 0.7974956822107081,
+      "primary_broad_agreement": 0.7972309066547566,
+      "missing_or_uncertain_dynamic_world": 2338
+    },
+    "landslide": {
+      "rows": 278,
+      "classified_both": 165,
+      "primary_comparable": 165,
+      "overall_broad_agreement": 0.8545454545454545,
+      "primary_broad_agreement": 0.8545454545454545,
+      "missing_or_uncertain_dynamic_world": 113
+    },
+    "matched_background": {
+      "rows": 556,
+      "classified_both": 253,
+      "primary_comparable": 253,
+      "overall_broad_agreement": 0.6245059288537549,
+      "primary_broad_agreement": 0.6245059288537549,
+      "missing_or_uncertain_dynamic_world": 303
+    },
+    "national_grid": {
+      "rows": 3827,
+      "classified_both": 1898,
+      "primary_comparable": 1821,
+      "overall_broad_agreement": 0.815595363540569,
+      "primary_broad_agreement": 0.8160351455244371,
+      "missing_or_uncertain_dynamic_world": 1922
+    },
+    "Johor": {
+      "rows": 267,
+      "classified_both": 73,
+      "primary_comparable": 72,
+      "overall_broad_agreement": 0.5753424657534246,
+      "primary_broad_agreement": 0.5694444444444444,
+      "missing_or_uncertain_dynamic_world": 194
+    },
+    "Kedah": {
+      "rows": 365,
+      "classified_both": 234,
+      "primary_comparable": 233,
+      "overall_broad_agreement": 0.7307692307692307,
+      "primary_broad_agreement": 0.7296137339055794,
+      "missing_or_uncertain_dynamic_world": 131
+    },
+    "Kelantan": {
+      "rows": 167,
+      "classified_both": 70,
+      "primary_comparable": 70,
+      "overall_broad_agreement": 0.7285714285714285,
+      "primary_broad_agreement": 0.7285714285714285,
+      "missing_or_uncertain_dynamic_world": 97
+    },
+    "Kuala_Lumpur": {
+      "rows": 9,
+      "classified_both": 9,
+      "primary_comparable": 9,
+      "overall_broad_agreement": 0.8888888888888888,
+      "primary_broad_agreement": 0.8888888888888888,
+      "missing_or_uncertain_dynamic_world": 0
+    },
+    "Labuan": {
+      "rows": 5,
+      "classified_both": 4,
+      "primary_comparable": 3,
+      "overall_broad_agreement": 0.75,
+      "primary_broad_agreement": 1.0,
+      "missing_or_uncertain_dynamic_world": 1
+    },
+    "Melaka": {
+      "rows": 30,
+      "classified_both": 13,
+      "primary_comparable": 13,
+      "overall_broad_agreement": 0.38461538461538464,
+      "primary_broad_agreement": 0.38461538461538464,
+      "missing_or_uncertain_dynamic_world": 17
+    },
+    "Negeri_Sembilan": {
+      "rows": 292,
+      "classified_both": 137,
+      "primary_comparable": 137,
+      "overall_broad_agreement": 0.5766423357664233,
+      "primary_broad_agreement": 0.5766423357664233,
+      "missing_or_uncertain_dynamic_world": 155
+    },
+    "Pahang": {
+      "rows": 482,
+      "classified_both": 268,
+      "primary_comparable": 265,
+      "overall_broad_agreement": 0.6343283582089553,
+      "primary_broad_agreement": 0.6339622641509434,
+      "missing_or_uncertain_dynamic_world": 214
+    },
+    "Perak": {
+      "rows": 240,
+      "classified_both": 117,
+      "primary_comparable": 116,
+      "overall_broad_agreement": 0.7777777777777778,
+      "primary_broad_agreement": 0.7844827586206896,
+      "missing_or_uncertain_dynamic_world": 123
+    },
+    "Perlis": {
+      "rows": 24,
+      "classified_both": 2,
+      "primary_comparable": 2,
+      "overall_broad_agreement": 1.0,
+      "primary_broad_agreement": 1.0,
+      "missing_or_uncertain_dynamic_world": 16
+    },
+    "Pulau_Pinang": {
+      "rows": 30,
+      "classified_both": 13,
+      "primary_comparable": 13,
+      "overall_broad_agreement": 0.7692307692307693,
+      "primary_broad_agreement": 0.7692307692307693,
+      "missing_or_uncertain_dynamic_world": 17
+    },
+    "Sabah": {
+      "rows": 862,
+      "classified_both": 309,
+      "primary_comparable": 274,
+      "overall_broad_agreement": 0.8802588996763754,
+      "primary_broad_agreement": 0.8722627737226277,
+      "missing_or_uncertain_dynamic_world": 553
+    },
+    "Sarawak": {
+      "rows": 1372,
+      "classified_both": 803,
+      "primary_comparable": 784,
+      "overall_broad_agreement": 0.8953922789539228,
+      "primary_broad_agreement": 0.8992346938775511,
+      "missing_or_uncertain_dynamic_world": 569
+    },
+    "Selangor": {
+      "rows": 222,
+      "classified_both": 104,
+      "primary_comparable": 101,
+      "overall_broad_agreement": 0.8269230769230769,
+      "primary_broad_agreement": 0.8217821782178217,
+      "missing_or_uncertain_dynamic_world": 118
+    },
+    "Terengganu": {
+      "rows": 158,
+      "classified_both": 85,
+      "primary_comparable": 85,
+      "overall_broad_agreement": 0.8,
+      "primary_broad_agreement": 0.8,
+      "missing_or_uncertain_dynamic_world": 73
+    },
+    "Unassigned": {
+      "rows": 136,
+      "classified_both": 75,
+      "primary_comparable": 62,
+      "overall_broad_agreement": 0.9333333333333333,
+      "primary_broad_agreement": 1.0,
+      "missing_or_uncertain_dynamic_world": 60
+    }
+  }
+}

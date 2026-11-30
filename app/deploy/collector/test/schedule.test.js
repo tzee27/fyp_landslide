@@ -11,7 +11,7 @@ function database(){
  const binding={
   prepare(sql){
    const stmt=db.prepare(sql);let args=[];
-   return {bind(...values){args=values;return this},
+   return {bind(...values){args=values.map(v=>v instanceof ArrayBuffer?new Uint8Array(v):v);return this},
     run(){return {meta:{changes:Number(stmt.run(...args).changes)}}},
     first(key){const row=stmt.get(...args);return key?row?.[key]:row}};
   },
@@ -19,6 +19,21 @@ function database(){
  };
  return {db,binding};
 }
+
+test("research manifests and blobs require authentication and are absent from public storage",async()=>{
+ const {binding}=database(),env={DB:binding,RESEARCH_TOKEN:'private-fixture'};
+ const body=new Uint8Array([1,2,3]);
+ const digest=Buffer.from(await crypto.subtle.digest('SHA-256',body)).toString('hex');
+ const call=(path,method='GET',data,authenticated=true)=>artifacts(new Request('https://test.invalid'+path,{method,headers:authenticated?{Authorization:'Bearer private-fixture'}:{},body:data}),env,path);
+ assert.equal((await call('/research/latest','GET',undefined,false)).status,401);
+ assert.equal((await call('/research/blob/'+digest,'PUT',body)).status,200);
+ assert.equal((await call('/research/blob/'+digest,'GET',undefined,false)).status,401);
+ assert.equal((await call('/api/blob/'+digest)).status,404);
+ const manifest={'app/backend/temporal_data/2026-11-22-10000/coverage.json':[digest]};
+ assert.equal((await call('/research/finish','POST',JSON.stringify({version:'b'.repeat(64),manifest}))).status,200);
+ assert.deepEqual((await (await call('/research/latest')).json()).manifest,manifest);
+ assert.equal((await call('/research/finish','POST',JSON.stringify({version:'c'.repeat(64),manifest,parent:'wrong'}))).status,409);
+});
 test("a duplicate cron delivery skips successes and retries a failed provider",async t=>{
  const {db,binding}=database();
  t.mock.method(globalThis,"fetch",async url=>Response.json(String(url).includes("nasa.gov")?{feed:{entry:[{time_start:"2026-11-28T00:00Z",producer_granule_id:"test"}]}}:{id:"test",extent:{temporal:{interval:[["2000","2026-11-28T00:00Z"]]}}}));

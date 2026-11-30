@@ -1,0 +1,56 @@
+{
+  "declared_before_landcover_free_test": true,
+  "status": "pragmatic engineering and scientific replacement gate; not a statistical non-inferiority test",
+  "reference": "controlled GLC-FCS30D Linear SVM evaluated on the same three frozen geographic folds",
+  "predictive_performance": {
+    "maximum_mean_roc_auc_decrease": 0.02,
+    "maximum_mean_pr_auc_decrease": 0.02,
+    "maximum_mean_f1_decrease": 0.03,
+    "maximum_mean_balanced_accuracy_decrease": 0.03
+  },
+  "geographic_stability": {
+    "maximum_single_fold_roc_auc_decrease": 0.05,
+    "maximum_roc_auc_standard_deviation_increase": 0.02,
+    "required_valid_folds": 3,
+    "minimum_embargo_km": 5.0
+  },
+  "availability_and_inference": {
+    "minimum_historical_national_scored_cells": 3229,
+    "required_historical_grid_cells": 3827,
+    "retain_missing_cells_as_unscored": true,
+    "dated_predictor_provenance_required": true,
+    "november_2026_complete_source_windows_required_before_publication": true
+  },
+  "reproducibility": {
+    "reload_score_absolute_tolerance": 1e-12,
+    "exact_ordered_feature_contract_required": true,
+    "no_hyperparameter_search": true,
+    "heldout_rows_accessed_during_selection": 0
+  },
+  "selection_rule": "A revised candidate must pass every required predictive, stability, coverage and reproducibility criterion. Temporal availability may break a tie only after the complete gate passes. Criteria will not be revised after observing the land-cover-free results."
+  ,
+  "revised_skew_representation_gate_declared_2026_11_30": {
+    "status": "declared before fitting or evaluating the transformed candidate and before held-out access",
+    "transformation": "log1p followed by the existing development-fitted standardization",
+    "features": [
+      "merit_upstream_area_km2",
+      "road_distance_m",
+      "waterway_distance_m",
+      "runoff_7d_mm",
+      "runoff_30d_mm"
+    ],
+    "scientific_basis": "nonnegative distance, drainage-area and runoff predictors are strongly right-skewed in the development partition; log1p preserves ordering and zero without clipping",
+    "severe_ood_definition": "at least one post-transformation predictor has absolute development-fitted standardized value greater than 5",
+    "support_note": "development min/max exceedance alone is reported but is not a severe-OOD exclusion because sample extrema are unstable support boundaries",
+    "minimum_supported_historical_cells": 3229,
+    "minimum_supported_2026_cells": 3229,
+    "maximum_mean_roc_auc_decrease_from_original_26_feature_candidate": 0.02,
+    "maximum_mean_pr_auc_decrease_from_original_26_feature_candidate": 0.02,
+    "maximum_mean_f1_decrease_from_original_26_feature_candidate": 0.03,
+    "maximum_mean_balanced_accuracy_decrease_from_original_26_feature_candidate": 0.03,
+    "maximum_single_fold_roc_auc_decrease": 0.05,
+    "maximum_roc_auc_standard_deviation_increase": 0.02,
+    "reload_score_absolute_tolerance": 1e-12,
+    "heldout_rows_accessed_when_declared": 0
+  }
+}

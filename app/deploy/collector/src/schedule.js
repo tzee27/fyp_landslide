@@ -44,6 +44,10 @@ export async function scheduledJobs(time,env,collect) {
    return result;
  };
  if(env.GITHUB_DISPATCH_TOKEN)tasks.python_dispatch=async()=>{
+   const last=await env.DB.prepare("SELECT state,detail FROM refresh_jobs WHERE kind='python' ORDER BY slot DESC LIMIT 1").first();
+   if(last?.state==='failed' && last.detail?.startsWith('configuration-blocked:') && env.RETRY_BLOCKED_CONFIGURATION!=='true'){
+     return {slot,status:'configuration-blocked',detail:'Repair configuration, then set RETRY_BLOCKED_CONFIGURATION=true for a retry'};
+   }
    const r=await fetch('https://api.github.com/repos/'+env.GITHUB_REPO+'/actions/workflows/environment-refresh.yml/dispatches',{
      method:'POST',headers:{Authorization:'Bearer '+env.GITHUB_DISPATCH_TOKEN,'User-Agent':'cerun-refresh','Content-Type':'application/json'},
      body:JSON.stringify({ref:env.GITHUB_REF||'main',inputs:{slot}})});
@@ -54,7 +58,7 @@ export async function scheduledJobs(time,env,collect) {
    const at=new Date().toISOString(),owner=crypto.randomUUID(),expired=new Date(Date.now()-300000).toISOString();
    const claim=await env.DB.prepare(`INSERT INTO refresh_jobs VALUES(?,?,'running',?,?,?,1,NULL)
     ON CONFLICT(kind,slot) DO UPDATE SET owner=excluded.owner,started=excluded.started,updated=excluded.updated,state='running',attempts=attempts+1
-    WHERE refresh_jobs.state='failed' OR (refresh_jobs.state='running' AND refresh_jobs.updated<?)`).bind(kind,slot,owner,at,at,expired).run();
+    WHERE (refresh_jobs.state='failed' AND refresh_jobs.attempts<3) OR (refresh_jobs.state='running' AND refresh_jobs.updated<? AND refresh_jobs.attempts<3)`).bind(kind,slot,owner,at,at,expired).run();
    if(!claim.meta.changes)continue;
    let state='success',detail;
    try{detail=JSON.stringify(await run())}catch(e){state='failed';detail=String(e).slice(0,1000)}

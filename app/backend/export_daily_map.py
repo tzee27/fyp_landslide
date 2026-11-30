@@ -43,7 +43,7 @@ def export_daily_map(project, factor, day):
         mask=geometry_mask(land,(h,w),tr,invert=True)&np.isfinite(z)&(z>=0)
         if not mask.any(): raise ValueError("Empty region")
         scale=np.clip(np.where(mask,z,0)/maximum,0,1)
-        with rasterio.open(OUT/f"{factor}-{key}-{region}.png","w",driver="PNG",width=w,height=h,count=4,dtype="uint8") as dst:
+        with rasterio.open(OUT/f"{factor}-{key}-{region}.png","w",driver="PNG",width=w,height=h,count=4,dtype="uint8",crs="EPSG:3857",transform=tr) as dst:
             for i in range(3):
                 a,b=[int(c[1+i*2:3+i*2],16) for c in (low,high)]
                 dst.write((a+(b-a)*scale).astype("uint8"),i+1)

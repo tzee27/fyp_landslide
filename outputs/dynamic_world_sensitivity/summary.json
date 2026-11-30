@@ -1,0 +1,68 @@
+{
+  "method_count": 10,
+  "rows_per_method": 16142,
+  "heldout_used": false,
+  "sampling": "10 m point sample at the existing representative coordinate",
+  "methods": [
+    {
+      "method": "monthly_t40_m1",
+      "total": 16142,
+      "classified": 15150,
+      "coverage": 0.9385454094907694
+    },
+    {
+      "method": "monthly_t40_m2",
+      "total": 16142,
+      "classified": 12907,
+      "coverage": 0.799591128732499
+    },
+    {
+      "method": "monthly_t40_m3",
+      "total": 16142,
+      "classified": 9948,
+      "coverage": 0.6162805104695824
+    },
+    {
+      "method": "monthly_t50_m1",
+      "total": 16142,
+      "classified": 14628,
+      "coverage": 0.9062074092429686
+    },
+    {
+      "method": "monthly_t50_m2",
+      "total": 16142,
+      "classified": 12218,
+      "coverage": 0.7569074464130838
+    },
+    {
+      "method": "monthly_t50_m3",
+      "total": 16142,
+      "classified": 9265,
+      "coverage": 0.5739685293024408
+    },
+    {
+      "method": "monthly_t60_m1",
+      "total": 16142,
+      "classified": 13889,
+      "coverage": 0.8604262173212737
+    },
+    {
+      "method": "monthly_t60_m2",
+      "total": 16142,
+      "classified": 11476,
+      "coverage": 0.7109404039152522
+    },
+    {
+      "method": "monthly_t60_m3",
+      "total": 16142,
+      "classified": 8585,
+      "coverage": 0.531842398711436
+    },
+    {
+      "method": "probability_mean",
+      "total": 16142,
+      "classified": 15508,
+      "coverage": 0.9607235782430925
+    }
+  ]
+}

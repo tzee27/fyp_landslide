@@ -6,9 +6,11 @@ import os
 import re
 import sys
 import uuid
+import time
+import shutil
 from datetime import UTC, date, datetime
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import requests
 import environmental_analytics as env
@@ -23,9 +25,41 @@ def local_path(key):
     return FRONT/key[5:] if key.startswith("maps/") else env.OUTPUT.parent/key
 
 def request(method,path,**kwargs):
-    result=requests.request(method,BASE+path,timeout=90,**kwargs)
-    result.raise_for_status()
-    return result
+    for attempt in range(3):
+        try:
+            result=requests.request(method,BASE+path,timeout=90,**kwargs)
+            result.raise_for_status()
+            return result
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as error:
+            status = getattr(getattr(error, 'response', None), 'status_code', None)
+            if attempt == 2 or (status is not None and status != 429 and status < 500):
+                raise
+            time.sleep(2 ** attempt)
+
+
+def refresh_optional_cover(project, year, refresh):
+    """Rollback this optional component on failure, retaining actual source dates."""
+    folder = env.OUTPUT.parent / 'dynamic-world'
+    with TemporaryDirectory(prefix='cover-refresh-') as temp:
+        backup = Path(temp)/'previous'
+        if folder.exists():
+            shutil.copytree(folder, backup)
+        try:
+            for ref in range(2023, year+1):
+                path=folder/f'{ref}.json'
+                if ref==year or not path.exists() or json.loads(path.read_text())['ytd']:
+                    refresh(project,ref)
+            return {'state':'completed','attemptedAt':datetime.now(UTC).isoformat()}
+        except Exception as error:
+            # Only generated component files are rolled back; other observations survive.
+            if folder.exists():
+                for file in folder.iterdir():
+                    if file.is_file(): file.unlink()
+            if backup.exists():
+                shutil.copytree(backup,folder,dirs_exist_ok=True)
+            return {'state':'stale' if backup.exists() else 'failed',
+                    'attemptedAt':datetime.now(UTC).isoformat(),
+                    'error':type(error).__name__+': '+str(error)[:180]}
 
 def artifact_keys():
     folder=env.OUTPUT.parent
@@ -79,13 +113,12 @@ def publish(seed=False):
         if seed and previous:raise ValueError("Bootstrap requires an empty publication history")
         if not seed and not previous:raise ValueError("Seed the validated history before running an incremental refresh")
         restore(previous)
+        components = {}
         if not seed:
             project=os.environ["EARTH_ENGINE_PROJECT"]
             env.refresh_latest(project,list(env.SOURCES))
             year=datetime.now(UTC).year
-            for ref in range(2023,year+1):
-                path=env.OUTPUT.parent/"dynamic-world"/f"{ref}.json"
-                if ref==year or not path.exists() or json.loads(path.read_text())["ytd"]:refresh(project,ref)
+            components['dynamicWorld'] = refresh_optional_cover(project,year,refresh)
         catalog=ranges.catalog()
         for factor in ("rainfall","moisture","runoff"):
             day=catalog["sources"][factor]["latest"].get("Whole Malaysia")
@@ -99,18 +132,122 @@ def publish(seed=False):
                 request("PUT","/internal/blob/"+digest,data=body,headers=headers)
                 known.add(digest)
             manifest[key]=digest
-        request("POST","/internal/finish",json={"manifest":manifest,"parent":(previous or {}).get("slot"),"seed":seed},headers=headers)
+        request("POST","/internal/finish",json={"manifest":manifest,"parent":(previous or {}).get("slot"),"seed":seed,"components":components},headers=headers)
         print("Published",len(manifest),"verified artifacts")
     except Exception as exc:
-        request("POST","/internal/finish",json={"error":type(exc).__name__+": "+str(exc)[:180]},headers=headers)
+        message=type(exc).__name__+": "+str(exc)[:180]
+        if any(word in message.lower() for word in ('permission','credential','unauthorized','forbidden')):
+            message='configuration-blocked: '+message
+        request("POST","/internal/finish",json={"error":message},headers=headers)
         raise
 
-if __name__=="__main__":publish("--seed" in sys.argv)
+def research_paths():
+    """Minimal bootstrap and complete dated history; no held-out predictor tables."""
+    from temporal_national import ROOT, STATIC_ROOT, TEMPORAL_ROOT
+    from validate_modis_replacement import OUT
+    for name in ('metadata.json','temporal_linear_svm_candidate.joblib','development_support.json'):
+        yield OUT/name
+    if (TEMPORAL_ROOT/'refresh.json').exists():
+        yield TEMPORAL_ROOT/'refresh.json'
+    for directory in [STATIC_ROOT/'2023-01-01-10000', *sorted(TEMPORAL_ROOT.glob('????-??-??-10000'))]:
+        for path in sorted(directory.rglob('*')):
+            if path.is_file() and path.name in {'coverage.json','static_features.csv','static_grid.geojson',
+                                               'temporal_features.csv','temporal_assessment.geojson'}:
+                yield path
+
+
+def research_path(key):
+    from temporal_national import ROOT
+    pattern = (r'outputs/model_evaluation/modis_replacement_candidate/(?:metadata\.json|temporal_linear_svm_candidate\.joblib|development_support\.json)'
+        r'|app/backend/national_data/2023-01-01-10000/(?:coverage\.json|\d+_\d+/(?:static_features\.csv|static_grid\.geojson))'
+        r'|app/backend/temporal_data/refresh\.json'
+        r'|app/backend/temporal_data/\d{4}-\d{2}-\d{2}-10000/(?:coverage\.json|temporal_features\.csv|\d+_\d+/temporal_assessment\.geojson)')
+    if not re.fullmatch(pattern,key):
+        raise ValueError('Unexpected private research path')
+    return ROOT/key
+
+
+def research_request(method, path, **kwargs):
+    token = os.environ['RESEARCH_TOKEN']
+    return request(method, '/research/'+path, headers={'Authorization':'Bearer '+token}, **kwargs)
+
+
+def restore_research():
+    """Restore verified private state before an ephemeral runner performs inference."""
+    from temporal_national import ROOT, TEMPORAL_ROOT, validate_assessment
+    from validate_modis_replacement import OUT
+    release=research_request('GET','latest').json()
+    if not release:
+        raise ValueError('Private research storage is unseeded; bootstrap existing verified local history first')
+    with TemporaryDirectory(prefix='.research-restore-',dir=ROOT) as tmp:
+        stage=Path(tmp)
+        for key,hashes in release['manifest'].items():
+            research_path(key)
+            blocks=[]
+            for digest in hashes:
+                block=research_request('GET','blob/'+digest).content
+                if hashlib.sha256(block).hexdigest()!=digest: raise ValueError('Private artifact digest mismatch')
+                blocks.append(block)
+            target=stage/key; target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(gzip.decompress(b''.join(blocks)))
+        # Bootstrap inputs are immutable and must never silently replace local differences.
+        for key in release['manifest']:
+            if key.startswith('app/backend/temporal_data/'): continue
+            source=stage/key; target=research_path(key)
+            if target.exists() and target.read_bytes()!=source.read_bytes():
+                raise ValueError('Local frozen research input differs from private state: '+key)
+            target.parent.mkdir(parents=True,exist_ok=True)
+            if not target.exists(): os.replace(source,target)
+        metadata=json.loads((OUT/'metadata.json').read_text())
+        temporal_stage=stage/'app/backend/temporal_data'
+        TEMPORAL_ROOT.mkdir(parents=True,exist_ok=True)
+        for folder in sorted(temporal_stage.glob('????-??-??-10000')):
+            validate_assessment(folder,metadata['artifact_sha256'])
+            target=TEMPORAL_ROOT/folder.name
+            if target.exists():
+                validate_assessment(target,metadata['artifact_sha256'])
+            else:
+                folder.rename(target)
+        if (temporal_stage/'refresh.json').exists():
+            os.replace(temporal_stage/'refresh.json',TEMPORAL_ROOT/'refresh.json')
+    return release
+
+
+def publish_research():
+    from temporal_national import ROOT, TEMPORAL_ROOT, validate_assessment
+    from validate_modis_replacement import verify
+    metadata=verify()
+    for folder in TEMPORAL_ROOT.glob('????-??-??-10000'):
+        validate_assessment(folder,metadata['artifact_sha256'])
+    previous=research_request('GET','latest').json()
+    known={h for chunks in (previous or {}).get('manifest',{}).values() for h in chunks}
+    manifest={}
+    for path in research_paths():
+        key=path.relative_to(ROOT).as_posix(); research_path(key)
+        body=pack(path); chunks=[]
+        for start in range(0,len(body),850000):
+            block=body[start:start+850000]; digest=hashlib.sha256(block).hexdigest()
+            if digest not in known:
+                research_request('PUT','blob/'+digest,data=block); known.add(digest)
+            chunks.append(digest)
+        manifest[key]=chunks
+    version=hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()
+    if previous and previous['version']==version:
+        print('Private research state unchanged'); return
+    research_request('POST','finish',json={'version':version,'parent':(previous or {}).get('version'),'manifest':manifest})
+    print('Published restricted research state:',version,'files:',len(manifest))
+
+
+if __name__=="__main__":
+    if '--research-restore' in sys.argv: restore_research()
+    elif '--research-publish' in sys.argv: publish_research()
+    else: publish("--seed" in sys.argv)
 
 async def follow_publications():
     import asyncio
     import logging
     last_slot=None
+    research_version=None
     while True:
         try:
             release=await asyncio.to_thread(lambda:request("GET","/api/publication").json())
@@ -121,6 +258,14 @@ async def follow_publications():
                 with NamedTemporaryFile(mode="w",dir=marker.parent,delete=False) as tmp:
                     json.dump({"slot":last_slot,"published":release["published"]},tmp)
                 os.replace(tmp.name,marker)
+            from incident_updates import sync_cloud_leads
+            reports=await asyncio.to_thread(lambda:request('GET','/api/reports').json())
+            await asyncio.to_thread(sync_cloud_leads,reports)
+            if os.getenv('RESEARCH_TOKEN'):
+                private=await asyncio.to_thread(lambda:research_request('GET','latest').json())
+                if private and private['version']!=research_version:
+                    await asyncio.to_thread(restore_research)
+                    research_version=private['version']
         except Exception:
             logging.exception("Cloud snapshot sync failed; retrying")
         await asyncio.sleep(60)

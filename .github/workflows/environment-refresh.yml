@@ -51,3 +51,28 @@ jobs:
           service_account: ${{ vars.GCP_EE_SERVICE_ACCOUNT }}
       - run: pip install -r app/backend/requirements.txt -r app/backend/requirements-pilot.txt
       - run: python app/backend/cloud_publication.py
+      - name: Restore restricted frozen research inputs and completed history
+        if: vars.ENABLE_RESEARCH_REFRESH == 'true'
+        env:
+          RESEARCH_TOKEN: ${{ secrets.RESEARCH_TOKEN }}
+          LANDSLIDE_SUPPORT_REFERENCE: outputs/model_evaluation/modis_replacement_candidate/development_support.json
+          LANDSLIDE_SUPPORT_REFERENCE_SHA256: f80ca7cc901e0eb6984b9d32c99c2e3c3078f260461b182fc398ae60bc8639f4
+        run: |
+          pip install -r app/backend/requirements-model.txt
+          python app/backend/cloud_publication.py --research-restore
+      - name: Generate latest compatible research assessment
+        if: vars.ENABLE_RESEARCH_REFRESH == 'true'
+        env:
+          LANDSLIDE_RESEARCH_PREVIEW: "1"
+          LANDSLIDE_SUPPORT_REFERENCE: outputs/model_evaluation/modis_replacement_candidate/development_support.json
+          LANDSLIDE_SUPPORT_REFERENCE_SHA256: f80ca7cc901e0eb6984b9d32c99c2e3c3078f260461b182fc398ae60bc8639f4
+        run: |
+          python app/backend/validate_modis_replacement.py
+          python app/backend/temporal_national.py --latest --ee-project "$EARTH_ENGINE_PROJECT" --candidate-artifact outputs/model_evaluation/modis_replacement_candidate/temporal_linear_svm_candidate.joblib
+      - name: Preserve restricted completed research history
+        if: vars.ENABLE_RESEARCH_REFRESH == 'true'
+        env:
+          RESEARCH_TOKEN: ${{ secrets.RESEARCH_TOKEN }}
+          LANDSLIDE_SUPPORT_REFERENCE: outputs/model_evaluation/modis_replacement_candidate/development_support.json
+          LANDSLIDE_SUPPORT_REFERENCE_SHA256: f80ca7cc901e0eb6984b9d32c99c2e3c3078f260461b182fc398ae60bc8639f4
+        run: python app/backend/cloud_publication.py --research-publish

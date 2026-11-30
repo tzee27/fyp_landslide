@@ -15,6 +15,7 @@ import { apiGet } from "../services/api";
 import type { StaticAssessment } from "../types";
 import { useNationalAssessment } from "../hooks/useNationalAssessment";
 import { moderateMargin, susceptibilityColors, susceptibilityLevel } from "../services/susceptibilityDisplay";
+import { CloudRefresh } from "../components/CloudRefresh";
 
 import { environmentLayers } from "../services/environmentLayers";
 
@@ -83,7 +84,24 @@ export default function Explorer() {
   const searchResults = search.trim()
     ? locations.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 8)
     : [];
-  const nationwide = useNationalAssessment(!isDemo, national, viewport);
+  const researchParams = new URLSearchParams(window.location.search);
+  const researchEnabled = import.meta.env.DEV && !isDemo;
+  const researchPreview = researchEnabled && researchParams.get("preview") === "temporal";
+  const requestedDate = researchParams.get("assessment") ?? "";
+  const researchDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : "";
+  const [researchOptions, setResearchOptions] = useState<string[]>([]);
+  useEffect(() => {
+    if (!researchEnabled) return;
+    const controller = new AbortController();
+    void Promise.allSettled(["latest", "2023-01-01"].map(async (option) => {
+      await apiGet(`/api/national-static/10000/coverage?preview=true${option === "latest" ? "" : `&assessment=${option}`}`, controller.signal);
+      return option;
+    })).then(results => {
+      if (!controller.signal.aborted) setResearchOptions(results.flatMap(r => r.status === "fulfilled" ? [r.value] : []));
+    });
+    return () => controller.abort();
+  }, [researchEnabled]);
+  const nationwide = useNationalAssessment(!isDemo, national, viewport, researchPreview, researchDate);
   const assessment = nationwide.assessment;
   const [nearby,setNearby]=useState<Awaited<ReturnType<typeof nearbyEnvironment>>>();
   const [sampleError,setSampleError]=useState(false);
@@ -96,10 +114,10 @@ export default function Explorer() {
     if (!national || !selectedCellId || !selectedTile) return;
     const controller = new AbortController();
     apiGet<StaticAssessment["features"][number]>(
-      `/api/national-static/${nationwide.resolution}/tiles/${selectedTile}/cells/${selectedCellId}`, controller.signal,
+      `/api/national-static/${nationwide.resolution}/tiles/${selectedTile}/cells/${selectedCellId}${researchPreview ? `?preview=true&assessment=${assessment?.assessment.assessmentDate ?? researchDate}&model_version=${assessment?.assessment.modelVersion ?? ""}` : ""}`, controller.signal,
     ).then(result=>{if(!controller.signal.aborted)setNationalCell(result)}).catch(()=>{if(!controller.signal.aborted)setCellError(true)});
     return () => controller.abort();
-  }, [national, selectedCellId, selectedTile, nationwide.resolution]);
+  }, [national, selectedCellId, selectedTile, nationwide.resolution, researchPreview, researchDate, assessment?.assessment.assessmentDate, assessment?.assessment.modelVersion]);
   const cell = national && nationalCell?.id === selectedCellId ? nationalCell : null;
   useEffect(()=>{
     let current=true;
@@ -127,6 +145,7 @@ export default function Explorer() {
             : !showsAssessment ? "Points show historical inventory candidates."
             : "Model-generated susceptibility is unavailable."}
       </DemoNote>
+      {!isDemo && <CloudRefresh assessmentDate={assessment?.assessment.assessmentDate} research={researchPreview}/>}
       <DataGate>
         <div className="map-toolbar">
           <div className="location-search">
@@ -201,6 +220,20 @@ export default function Explorer() {
                 </button>
               </div>
               <h4>Model assessment</h4>
+              {(researchOptions.length > 0 || researchPreview) && <label>Assessment
+                <select value={researchPreview ? researchDate || "latest" : "static"} onChange={event => {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("preview");
+                  url.searchParams.delete("assessment");
+                  if (event.target.value !== "static") url.searchParams.set("preview", "temporal");
+                  if (event.target.value === "2023-01-01") url.searchParams.set("assessment", event.target.value);
+                  window.location.assign(url.href);
+                }}>
+                  <option value="static">Static susceptibility</option>
+                  {researchOptions.includes("2023-01-01") && <option value="2023-01-01">Historical temporal susceptibility</option>}
+                  {researchOptions.includes("latest") && <option value="latest">Latest temporal susceptibility</option>}
+                </select>
+              </label>}
               <label className="check-row">
                 <input
                   type="checkbox"
@@ -262,7 +295,7 @@ export default function Explorer() {
               </p>
               {selection.incident && <p><span className="tag">{kindLabels[selection.incident.kind]}</span> <Link className="text-link" to={"/incidents?id="+selection.incident.id}>Read record and evidence ↗</Link></p>}
               {cell ? <>
-                <p>{cell.properties.score!==null ? susceptibilityLevel(cell.properties.score)+" · SVM margin "+cell.properties.score.toFixed(4) : "This cell has environmental measurements but lacks a complete set of model inputs."}</p>
+                <p>{cell.properties.score!==null ? susceptibilityLevel(cell.properties.score)+" · SVM margin "+cell.properties.score.toFixed(4) : "supportStatus" in cell.properties && cell.properties.supportStatus === "severe_ood" ? "Not assessed · environmental predictors exceed the model’s development support limits." : "Not assessed · incomplete environmental predictors."}</p>
                 {cell.properties.score===null && cell.properties.missing.length>0 && <p className="microcopy">Inputs preventing a score · {cell.properties.missing.map(name=>name.replaceAll("_"," ")).join(", ")}</p>}
                 <small>Assessment cell sample · {assessment?.assessment.assessmentDate ?? "January 2023"}</small>
                 <Measurements values={cell.properties.environment}/>
@@ -289,13 +322,20 @@ export default function Explorer() {
                 {Object.entries(susceptibilityColors)
                   .filter(([level]) => hasScores || level === "Unscored")
                   .map(([level, color]) => (
-                    <div key={level}><span style={{ background: color }} />{level}</div>
+                    <div key={level}><span style={{ background: color }} />{researchPreview && level === "Unscored" ? "Not assessed" : level}</div>
                   ))}
               </div>
               <p className="legend-summary">
                 {national && (nationwide.resolution === 500 ? "500 m detail · " : "10 km overview · ")}
-                {assessment.assessment.scoredCells.toLocaleString("en-MY")} of {assessment.assessment.totalCells.toLocaleString("en-MY")} cells scored · {assessment.assessment.assessmentDate}
+                {assessment.assessment.scoredCells.toLocaleString("en-MY")} of {assessment.assessment.totalCells.toLocaleString("en-MY")} cells {researchPreview ? "supported" : "scored"} · {assessment.assessment.assessmentDate}
               </p>
+              {researchPreview && <p className="legend-summary">Local temporal research preview · 26-feature model · national publication threshold unmet.</p>}
+              {researchPreview && <p className="legend-summary">
+                Model {assessment.assessment.modelVersion} · severe OOD {nationwide.displayedCoverage?.severeOODCells ?? "unavailable"} · incomplete {nationwide.displayedCoverage?.incompleteCells ?? "unavailable"} · not assessed {nationwide.displayedCoverage?.notAssessedCells ?? "unavailable"}.
+                {" "}Susceptibility refresh: {nationwide.refreshStatus?.state ?? "not recorded"}.
+                {nationwide.refreshStatus?.attemptedAt && <> Last attempt {new Date(nationwide.refreshStatus.attemptedAt).toLocaleString("en-MY", {timeZone: "Asia/Kuala_Lumpur"})} MYT.</>}
+                {nationwide.refreshStatus?.lastSuccessfulGeneration && <> Last generation {new Date(nationwide.refreshStatus.lastSuccessfulGeneration).toLocaleString("en-MY", {timeZone: "Asia/Kuala_Lumpur"})} MYT.</>}
+              </p>}
               {hasScores && <p className="legend-summary">Moderate means the model score is close to its cutoff of zero ({"\u2212"}{moderateMargin} to +{moderateMargin}). The score is a relative margin, not a probability.</p>}
             </>
           )}
@@ -320,7 +360,7 @@ export default function Explorer() {
             Country outlines: Natural Earth · basemap attribution on map
           </span>
           <span>
-            {isDemo ? "Demonstration fixtures" : "Curated historical inventory"} · temporal comparison unavailable
+            {isDemo ? "Demonstration fixtures" : "Curated historical inventory"} · temporal comparison unavailable because only one validated susceptibility snapshot is published
           </span>
         </div>
       </DataGate>

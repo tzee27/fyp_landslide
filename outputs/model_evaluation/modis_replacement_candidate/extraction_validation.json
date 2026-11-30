@@ -1,0 +1,88 @@
+{
+  "rows": 1287,
+  "unique_sample_ids": 1287,
+  "heldout_rows": 0,
+  "source_year_mismatches": 0,
+  "extraction_status": {
+    "classified": 1287
+  },
+  "masked_by_band": {
+    "LC_Type1": 0,
+    "LC_Prop2": 0,
+    "LC_Prop1_Assessment": 1,
+    "LC_Prop2_Assessment": 38,
+    "QC": 0,
+    "LW": 0
+  },
+  "qc_distribution": {
+    "0": 1243,
+    "4": 1,
+    "8": 6,
+    "9": 37
+  },
+  "lw_distribution": {
+    "1": 1,
+    "2": 1286
+  },
+  "lc_type1_distribution": {
+    "2": 578,
+    "8": 352,
+    "9": 78,
+    "10": 45,
+    "11": 8,
+    "12": 59,
+    "13": 147,
+    "14": 19,
+    "17": 1
+  },
+  "lc_prop2_distribution": {
+    "3": 1,
+    "9": 147,
+    "10": 584,
+    "20": 431,
+    "25": 19,
+    "30": 46,
+    "36": 59
+  },
+  "required_year_distribution": {
+    "2003": 6,
+    "2005": 6,
+    "2006": 15,
+    "2007": 21,
+    "2008": 18,
+    "2009": 27,
+    "2010": 54,
+    "2011": 21,
+    "2012": 42,
+    "2013": 81,
+    "2014": 51,
+    "2015": 30,
+    "2016": 66,
+    "2017": 15,
+    "2020": 813,
+    "2021": 21
+  },
+  "unassigned_state": {
+    "rows": 420,
+    "source_distribution": {
+      "matched_background": 280,
+      "COOLR": 118,
+      "GFLD": 22
+    },
+    "target_distribution": {
+      "0": 280,
+      "1": 140
+    },
+    "coordinate_bounds": {
+      "longitude": [
+        100.2794486270108,
+        118.73117549519846
+      ],
+      "latitude": [
+        0.97045471282053,
+        6.559668618337279
+      ]
+    },
+    "coordinates_modified": false
+  }
+}
