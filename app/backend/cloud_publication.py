@@ -82,9 +82,48 @@ def pack(path):
 
 def restore(release,merge=False):
     if not release:return
+    map_keys=[key for key in release['manifest'] if key.startswith('maps/')]
+    if map_keys:
+        # Download and validate the whole public raster release before replacing anything.
+        with TemporaryDirectory(prefix='display-restore-') as temporary:
+            staged={}
+            for key in map_keys:
+                destination=local_path(key);digest=release['manifest'][key]
+                if destination.exists() and hashlib.sha256(pack(destination)).hexdigest()==digest:
+                    content=destination.read_bytes()
+                else:
+                    encoded=request('GET','/api/blob/'+digest).content
+                    if hashlib.sha256(encoded).hexdigest()!=digest:raise ValueError('Raster artifact digest mismatch')
+                    content=gzip.decompress(encoded)
+                path=Path(temporary)/destination.name;path.write_bytes(content);staged[key]=path
+            registry=json.loads(staged['maps/environmental-map-dates.json'].read_text())
+            from PIL import Image
+            for factor,days in registry.items():
+                for day,meta in days.items():
+                    for part in ('west','east'):
+                        image=staged[f'maps/{factor}-{day}-{part}.png']
+                        with Image.open(image) as png:
+                            png.load()
+                            if png.mode!='RGBA' or min(png.size)<2 or png.getchannel('A').getbbox() is None:
+                                raise ValueError('Invalid restored raster pair')
+                        if meta.get('imageSha256',{}).get(part) not in (None,hashlib.sha256(image.read_bytes()).hexdigest()):
+                            raise ValueError('Restored raster metadata mismatch')
+            with env.DISPLAY_LOCK:
+                backups={key:local_path(key).read_bytes() if local_path(key).exists() else None for key in map_keys}
+                try:
+                    for key in sorted(map_keys,key=lambda k:k.endswith('.json')):
+                        path=local_path(key);path.parent.mkdir(parents=True,exist_ok=True)
+                        if backups[key]!=staged[key].read_bytes():os.replace(staged[key],path)
+                except Exception:
+                    for key,content in backups.items():
+                        path=local_path(key)
+                        if content is None:path.unlink(missing_ok=True)
+                        else:path.write_bytes(content)
+                    raise
     # Publish maps before their manifests and the observation cache last.
     keys=sorted(release["manifest"],key=lambda k:(k=="observations.json",k.endswith(".json")))
     for key in keys:
+        if key.startswith('maps/'):continue
         path=local_path(key)
         digest=release["manifest"][key]
         if path.exists() and hashlib.sha256(pack(path)).hexdigest()==digest:continue
@@ -103,7 +142,7 @@ def restore(release,merge=False):
 def publish(seed=False):
     import environmental_ranges as ranges
     from dynamic_cover import refresh
-    from export_daily_map import export_daily_map
+    from export_daily_map import refresh_display_factor
     slot=os.environ["CLOUD_SLOT"]
     headers={"Authorization":"Bearer "+os.environ["PUBLISH_TOKEN"],"X-Run":str(uuid.uuid4()),"X-Slot":slot}
     if not request("POST","/internal/claim",headers=headers).json()["claimed"]:
@@ -122,7 +161,8 @@ def publish(seed=False):
         catalog=ranges.catalog()
         for factor in ("rainfall","moisture","runoff"):
             day=catalog["sources"][factor]["latest"].get("Whole Malaysia")
-            if day and not seed:export_daily_map(os.environ["EARTH_ENGINE_PROJECT"],factor,date.fromisoformat(day))
+            if not seed:
+                components[factor] = refresh_display_factor(os.environ["EARTH_ENGINE_PROJECT"],factor,day)
         manifest={}
         known=set((previous or {}).get("manifest",{}).values())
         for key in artifact_keys():

@@ -7,7 +7,7 @@ import {
   X,
   ArrowUpRight,
 } from "lucide-react";
-import TerrainMap, { type MapViewport, type Selection } from "../components/TerrainMap";
+import TerrainMap, { type MapViewport, type Selection, type EnvironmentalLayer } from "../components/TerrainMap";
 import { PageHeader, DemoNote, DataGate } from "../components/Common";
 import { places, categoryScale, kindLabels } from "../mocks/data";
 import { isDemo, useData } from "../app/DataProvider";
@@ -20,7 +20,7 @@ import { CloudRefresh } from "../components/CloudRefresh";
 import { environmentLayers } from "../services/environmentLayers";
 
 import {imageUrl,names,palettes,useCoverCatalog,usePreview} from "../services/coverCatalog";
-import {useMapDates} from "../hooks/useMapDates";
+import {useMapDates, type MapDates} from "../hooks/useMapDates";
 import coverClasses from "../services/landCoverClasses.json";
 
 import {nearbyEnvironment} from "../services/nearbyEnvironment";
@@ -42,9 +42,10 @@ export default function Explorer() {
   const referenceField=enabled.at(-1);
   const [dates,setDates]=useState<Record<string,string>>({[params.get("factor")??""]:params.get("date")??""});
   const mapDates=useMapDates();
+  const [renderedMaps,setRenderedMaps]=useState<MapDates>({});
   const dateFor=(key:string)=>dates[key]||Object.keys(mapDates[key]??{}).sort().at(-1)||"";
   const dynamic=referenceField?mapDates[referenceField]:undefined;
-  const mapMeta=referenceField?dynamic?.[dateFor(referenceField)]:undefined;
+  const mapMeta=referenceField?Object.values(renderedMaps[referenceField]??{})[0]:undefined;
   const {years,errors:coverErrors}=useCoverCatalog();
   const product=years.dynamic.length?"dynamic":"glc";
   const latest=years[product].at(-1);
@@ -63,11 +64,14 @@ export default function Explorer() {
   const [opacities,setOpacities]=useState<Record<string,number>>({});
   const slider=(key:string,label:string)=><label className="range-label">Opacity <span>{Math.round((opacities[key]??(key==="inventory"?1:.85))*100)}%</span><input aria-label={label+" opacity"} type="range" min="0" max="1" step=".05" value={opacities[key]??(key==="inventory"?1:.85)} onChange={e=>setOpacities({...opacities,[key]:Number(e.target.value)})}/></label>;
   const dynamicNames:Record<string,string>={rainfall:"Rainfall",moisture:"Surface soil moisture",runoff:"Surface runoff"};
-  const available=isDemo?[]:[...environmentLayers,...Object.keys(mapDates).map(key=>({
-    key,name:dynamicNames[key],group:"Dynamic conditions",range:"0–"+(mapMeta?.maximum??"")+"+",unit:mapMeta?.unit??"",
-    source:[mapMeta?.source,dateFor(key)+" UTC",...(mapMeta?.status??[])].filter(Boolean).join(" · "),
-    colors:mapMeta?.colors.join(",")??"",description:"Daily regional grid at approximately 10 km. Darker colours indicate higher values."
-  }))];
+  const available=isDemo?[]:[...environmentLayers,...Object.keys(mapDates).map(key=>{
+    const shown=Object.entries(renderedMaps[key]??{})[0];
+    const meta=shown?.[1];
+    return ({
+    key,name:dynamicNames[key],group:"Dynamic conditions",range:"0–"+(meta?.maximum??"")+"+",unit:meta?.unit??"",
+    source:[meta?.source,shown?shown[0]+" UTC":"Loading validated raster pair",...(meta?.status??[]),meta?.refresh?.state,meta?.generatedAt?"Raster generated "+meta.generatedAt:undefined].filter(Boolean).join(" · "),
+    colors:meta?.colors.join(",")??"",description:"Daily regional grid at approximately 10 km. Darker colours indicate higher values."
+  })})];
   const chosen=available.find(l=>l.key===referenceField);
   const themeLabel=basemap==="Light"?"Switch to dark basemap":"Switch to light basemap";
   const locations = useMemo(() => {
@@ -197,12 +201,20 @@ export default function Explorer() {
             assessment={showsAssessment ? assessment : null}
             onViewport={setViewport}
             inventoryOpacity={opacities.inventory??1}
-            environmentalLayers={enabled.flatMap(key=>{
+            onEnvironmentalReady={layers=>{
+              const next:MapDates={};
+              for(const {field,version} of layers){
+                const match=/^(rainfall|moisture|runoff)-(\d{4}-\d{2}-\d{2})$/.exec(field);
+                if(match){const [,key,day]=match;const meta=mapDates[key]?.[day];if(meta?.version===version)next[key]={[day]:meta};}
+              }
+              setRenderedMaps(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);
+            }}
+            environmentalLayers={enabled.flatMap<EnvironmentalLayer>(key=>{
               if(!available.some(l=>l.key===key))return [];
               const opacity=opacities[key]??.85;
               if(key==="cover")return cover?.meta&&latest?[{field:key,opacity,image:imageUrl(product,latest,"Whole Malaysia"),coordinates:cover.meta.coordinates}]:[];
               if(mapDates[key]&&!mapDates[key][dateFor(key)])return [];
-              return [{field:mapDates[key]?key+"-"+dateFor(key):key,opacity}];
+              return [{field:mapDates[key]?key+"-"+dateFor(key):key,opacity,version:mapDates[key]?.[dateFor(key)]?.version}];
             })}
           />
           {panel && (
@@ -273,7 +285,7 @@ export default function Explorer() {
               {available.length>0 && <h4>Environmental overlays</h4>}
               {[...new Set(available.map(l=>l.group))].map(group=><details key={group} open={available.some(l=>l.group===group&&enabled.includes(l.key))||undefined}><summary>{group}</summary>{available.filter(l=>l.group===group).map(l=><div key={l.key}>
                 <label className="check-row"><input type="checkbox" checked={enabled.includes(l.key)} onChange={e=>{setEnabled(e.target.checked?[...enabled,l.key]:enabled.filter(k=>k!==l.key));setSelection(null)}}/>{l.name}</label>
-                {enabled.includes(l.key)&&<>{slider(l.key,l.name)}{mapDates[l.key]&&<label>Observation date (UTC)<input type="date" value={dateFor(l.key)} onChange={e=>setDates({...dates,[l.key]:e.target.value})}/></label>}</>}</div>)}</details>)}
+                {enabled.includes(l.key)&&<>{slider(l.key,l.name)}{mapDates[l.key]&&<label>Observation date (UTC)<select value={dates[l.key]??""} onChange={e=>setDates({...dates,[l.key]:e.target.value})}><option value="">Latest available</option>{Object.keys(mapDates[l.key]).sort().reverse().map(day=><option key={day} value={day}>{day}</option>)}</select></label>}</>}</div>)}</details>)}
             </aside>
           )}
           {selection && (
@@ -360,7 +372,7 @@ export default function Explorer() {
             Country outlines: Natural Earth · basemap attribution on map
           </span>
           <span>
-            {isDemo ? "Demonstration fixtures" : "Curated historical inventory"} · temporal comparison unavailable because only one validated susceptibility snapshot is published
+            {isDemo ? "Demonstration fixtures" : "Curated historical inventory"} · {researchPreview ? "dated research assessments available through the assessment selector; national publication threshold unmet" : "temporal comparison unavailable because only one validated susceptibility snapshot is published"}
           </span>
         </div>
       </DataGate>

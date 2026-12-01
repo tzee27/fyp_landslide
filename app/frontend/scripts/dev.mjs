@@ -59,6 +59,7 @@ try {
     }
     apiProcess = spawn(python, ["-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", "8000"], {
       cwd: backend,
+      env: {...process.env, CLOUD_REFRESH_URL: process.env.CLOUD_REFRESH_URL ?? "https://landslide-collector-test.limtzejiun.workers.dev"},
       stdio: ["ignore", "inherit", "inherit"],
     });
     apiProcess.on("error", (error) => {

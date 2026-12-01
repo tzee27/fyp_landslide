@@ -5,6 +5,7 @@ import type { Map as MapInstance } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { demoZones } from "../mocks/data";
 import type { Incident, StaticAssessment } from "../types";
+import {rasterUrl} from "../hooks/useMapDates";
 import { susceptibilityColors, susceptibilityLevel } from "../services/susceptibilityDisplay";
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
@@ -18,6 +19,7 @@ export interface Selection {
   tileId?: string;
 }
 export interface MapViewport { bounds: [number, number, number, number]; zoom: number }
+export interface EnvironmentalLayer {field:string;opacity:number;version?:string;image?:string;coordinates?:[[number,number],[number,number],[number,number],[number,number]]}
 interface Props {
   basemap?: string;
   opacity?: number;
@@ -30,7 +32,8 @@ interface Props {
   assessment?: StaticAssessment | null;
   onViewport?: (viewport: MapViewport) => void;
 
-  environmentalLayers?: {field:string;opacity:number;image?:string;coordinates?:[[number,number],[number,number],[number,number],[number,number]]}[];
+  onEnvironmentalReady?: (layers:{field:string;version?:string}[])=>void;
+  environmentalLayers?: EnvironmentalLayer[];
   inventoryOpacity?:number;
 }
 const tiles: Record<string, { url: string; attribution: string }> = {
@@ -65,6 +68,7 @@ export default function TerrainMap({
   onViewport,
 
   environmentalLayers,
+  onEnvironmentalReady,
   inventoryOpacity=1,
 }: Props) {
   const container = useRef<HTMLDivElement>(null),
@@ -286,39 +290,50 @@ export default function TerrainMap({
       m.remove();
     };
   }, []);
+  const environmentalCallback=useRef(onEnvironmentalReady);
+  environmentalCallback.current=onEnvironmentalReady;
   const displayed=useRef(new Map<string,string>());
   useEffect(()=>{
     const m=map.current;
     if(!ready||!m)return;
     const active=new Set<string>();
+    const desired=new Map<string,number>();
     for(const layer of environmentalLayers??[]){
       const field=layer.field;
       const line=field==="roads"||field==="rivers";
       const parts=layer.image||line?[""]:["west","east"];
       for(const part of parts){
-        const id="environment-"+field+"-"+part;
+        const id="environment-"+field+"-"+(layer.version??"")+"-"+part;
         active.add(id);
-        const url=layer.image??import.meta.env.BASE_URL+"data/"+field+(line?".geojson":"-"+part+".png");
+        const url=layer.image??(/^(rainfall|moisture|runoff)-/.test(field)?rasterUrl(field,part,layer.version):import.meta.env.BASE_URL+"data/"+field+(line?".geojson":"-"+part+".png"));
         if(displayed.current.get(id)!==url&&m.getLayer(id)){m.removeLayer(id);m.removeSource(id)}
         if(!m.getLayer(id)){
           if(line){
             m.addSource(id,{type:"geojson",data:url});
-            m.addLayer({id,type:"line",source:id,paint:{"line-color":field==="roads"?"#985a41":"#3e7398","line-width":1.4}},"clusters");
+            m.addLayer({id,type:"line",source:id,paint:{"line-color":field==="roads"?"#985a41":"#3e7398","line-width":1.4,"line-opacity":0}},"clusters");
           }else{
             const [west,east]=part==="west"?[99,105]:[109,120];
             m.addSource(id,{type:"image",url,coordinates:layer.coordinates??[[west,8],[east,8],[east,0],[west,0]]});
-            m.addLayer({id,type:"raster",source:id,paint:{"raster-resampling":/^(cover|rainfall|runoff|moisture)/.test(field)?"nearest":"linear"}},"clusters");
+            m.addLayer({id,type:"raster",source:id,paint:{"raster-opacity":0,"raster-resampling":/^(cover|rainfall|runoff|moisture)/.test(field)?"nearest":"linear"}},"clusters");
           }
           displayed.current.set(id,url);
         }
-        m.setPaintProperty(id,line?"line-opacity":"raster-opacity",layer.opacity);
+        desired.set(id,layer.opacity);
       }
     }
-    for(const id of displayed.current.keys())if(!active.has(id)){
-      if(m.getLayer(id))m.removeLayer(id);
-      if(m.getSource(id))m.removeSource(id);
-      displayed.current.delete(id);
-    }
+    const commit=()=>{
+      if([...active].some(id=>!m.getSource(id)||!m.isSourceLoaded(id)))return;
+      for(const [id,value] of desired)m.setPaintProperty(id,m.getLayer(id)?.type==="line"?"line-opacity":"raster-opacity",value);
+      for(const id of [...displayed.current.keys()])if(!active.has(id)){
+        if(m.getLayer(id))m.removeLayer(id);
+        if(m.getSource(id))m.removeSource(id);
+        displayed.current.delete(id);
+      }
+      environmentalCallback.current?.((environmentalLayers??[]).map(({field,version})=>({field,version})));
+    };
+    m.on("sourcedata",commit);
+    commit();
+    return ()=>{m.off("sourcedata",commit)};
   },[ready,environmentalLayers]);
   useEffect(()=>{
     const m=map.current;

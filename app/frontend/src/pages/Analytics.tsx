@@ -51,7 +51,7 @@ export default function Analytics(){
       </select></label>
       <label>Geography<select value={region} onChange={e=>setRegion(e.target.value)}>{(catalog?.regions??[region]).map(s=><option key={s}>{s}</option>)}</select></label>
       {(choice==="moisture"||choice==="runoff")&&<label>Observation source<select value={sourceChoice} onChange={e=>setSourceChoice(e.target.value)}>
-        <option value="latest">Latest eligible series</option><option value="daily">ERA5-Land daily product</option>
+        <option value="latest">Latest eligible observations</option><option value="daily">ERA5-Land daily observations</option>
         {catalog?.sources[hourlyKey]&&<option value="hourly">ERA5-Land hourly-derived daily</option>}</select></label>}</div>
     {error && <p role="alert">{error}</p>}
     {choice==="cover"?<LandCoverAnalytics region={region}/>:catalog?<WeatherView key={series} series={series} factor={choice as Factor} region={region} catalog={catalog}/>:!error&&<p role="status">Loading source availability…</p>}

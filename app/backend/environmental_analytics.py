@@ -8,6 +8,7 @@ import hashlib
 import sqlite3
 import tempfile
 import json
+from threading import RLock
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -29,6 +30,7 @@ SOURCES = {
 SOURCES["moisture_hourly"] = ("ECMWF/ERA5_LAND/HOURLY", "volumetric_soil_water_layer_1", SOURCES["moisture"][2], 24, 1)
 SOURCES["runoff_hourly"] = ("ECMWF/ERA5_LAND/HOURLY", "surface_runoff_hourly", "mm", 24, 1000)
 router = APIRouter()
+DISPLAY_LOCK = RLock()
 
 
 @router.get('/api/environmental-observations')
@@ -205,7 +207,8 @@ def source_availability(project):
         if asset in (SOURCES['rainfall'][0], SOURCES['moisture_hourly'][0]):
             last = datetime.fromisoformat(products[asset]['last']).date()
             first = last - timedelta(days=6)
-            stamps = collection.filterDate(first.isoformat(), (last + timedelta(days=1)).isoformat()).aggregate_array('system:time_start').getInfo()
+            # Include next midnight for interval-ending runoff diagnostics.
+            stamps = collection.filterDate(first.isoformat(), (last + timedelta(days=1, hours=0)).isoformat() + 'T01:00:00').aggregate_array('system:time_start').getInfo()
             count = 48 if asset == SOURCES['rainfall'][0] else 24
             for shift in ([0] if count == 48 else [0, 3600000]):
                 recent = {}

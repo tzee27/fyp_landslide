@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import io
+import zipfile
 from pathlib import Path
 
 import joblib
@@ -51,9 +53,20 @@ def dataset_path(branch):
     return ROOT / "data/processed/modelling" / f"{branch}_model_dataset.csv"
 
 
-def development_rows(branch, *, legacy=False):
+def development_rows(branch, *, legacy=False, _heldout=False):
+    if _heldout:
+        from validate_modis_replacement import require_academic_authorization
+        require_academic_authorization()
+        if branch != 'temporal' or legacy:
+            raise ValueError('Academic evaluation is restricted to the frozen corrected temporal candidate.')
     cols = TEMPORAL_LEGACY if branch == "temporal" and legacy else FEATURES[branch]
-    official = pd.read_csv(EVALUATION / "final_common_features_v1/LinearSVM_folds.csv")
+    comparison = EVALUATION / "final_common_features_v1"
+    historical = comparison / "historical_27_feature_results.zip"
+    if historical.is_file():
+        with zipfile.ZipFile(historical) as archive:
+            official = pd.read_csv(io.BytesIO(archive.read("LinearSVM_folds.csv")))
+    else:
+        official = pd.read_csv(comparison / "LinearSVM_folds.csv")
     comparison_cols = TEMPORAL_LEGACY if branch == "temporal" else cols
     signature = hashlib.sha256("|".join(comparison_cols).encode()).hexdigest()[:16]
     if set(official.loc[official.branch == branch, "feature_signature"]) != {signature}:
@@ -67,8 +80,9 @@ def development_rows(branch, *, legacy=False):
     if aligned.partition.isna().any() or aligned.groupby("matched_event_id").partition.nunique().ne(1).any():
         raise ValueError("Invalid partition assignments or matched groups.")
     train_count, heldout_count = EXPECTED[branch]
-    frame = aligned.loc[aligned.partition.eq("train")].copy()
-    if len(frame) != train_count or len(aligned) - len(frame) != heldout_count:
+    frame = aligned.loc[aligned.partition.eq("heldout" if _heldout else "train")].copy()
+    expected_count = heldout_count if _heldout else train_count
+    if len(frame) != expected_count or len(aligned) != train_count + heldout_count:
         raise ValueError("Unexpected frozen partition sizes.")
     side = pd.read_csv(ENHANCEMENT, usecols=["sample_id", *EXTRA])
     frame = frame.merge(side, on="sample_id", validate="one_to_one", how="left", sort=False)
@@ -89,15 +103,16 @@ def development_rows(branch, *, legacy=False):
     if not (groups[0].eq(2) & groups[1].eq(1)).all():
         raise ValueError("Expected one case and two controls per group.")
     if branch == "temporal" and not legacy:
-        distances = pd.read_csv(PINNED_NETWORK).set_index("sample_id")
-        if len(frame) != 1287 or not distances.index.is_unique or set(distances.index) != set(frame.sample_id):
+        network = PINNED_NETWORK.with_name('temporal_network_2022_heldout.csv') if _heldout else PINNED_NETWORK
+        distances = pd.read_csv(network).set_index("sample_id")
+        if len(frame) != expected_count or not distances.index.is_unique or set(distances.index) != set(frame.sample_id):
             raise ValueError("Pinned OSM distances must match the frozen development IDs.")
         distances = distances.loc[frame.sample_id]
         coordinates = ["longitude", "latitude"]
         np.testing.assert_allclose(distances[coordinates], frame[coordinates], atol=1e-9, rtol=0)
         columns = ["road_distance_m", "waterway_distance_m"]
         values = distances[columns].to_numpy(dtype=float)
-        if not np.isfinite(values).all() or (values < 0).any():
+        if (not _heldout and not np.isfinite(values).all()) or np.isinf(values).any() or (values < 0).any():
             raise ValueError("Expected finite nonnegative OSM distances in metres.")
         frame[columns] = values
     return frame

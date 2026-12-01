@@ -1,313 +1,160 @@
-# 26-feature temporal candidate: current-date inference gate
+# Malaysia Landslide FYP - consolidated scientific and implementation status
 
-## Corrected January 2022 OSM result
+Reviewed: 1 December 2026, Malaysia time. This current-status section supersedes the earlier running progress entries. Historical scientific comparison evidence is retained below and in its existing authoritative artifacts.
 
-Environmental workflow #14 attempt 2 on commit `e1d1bcf` logged `Published 30 verified artifacts`. The user-provided Policy Troubleshooter screenshots show the thumbnail permission changing from denied to granted on `fyplandslide` for the workflow service account. The screenshots establish the effective access change. The role binding itself was not independently inspected. Manual publication is verified by the run log. Scheduled execution still requires separate run evidence.
+## Current research status
 
-Dynamic World computes coverage as the area-weighted sum of valid class pixels divided by the area-weighted sum of all pixels in the rasterized administrative mask, on a 1 km projected EPSG:3857 grid. The logged 0.37955 means about 38% classified area under that composite and mask. Class shares normalize over valid pixels. This is not model support. The Dynamic World GeoTIFF writer sets CRS and transform. The daily visualization PNG writer omits both, with image placement handled separately by the map overlay. This identifies a likely warning source, while browser alignment has not been verified. The GAUL 2015 deprecation remains a migration item that requires boundary comparison.
+- Frozen corrected candidate: balanced linear-kernel SVC, C=1.0, threshold zero, 26 ordered numerical predictors, median imputation and fitted scaling, January 2022 OSM nearest-line distances. No model was fitted or selected again during this consolidation.
+- Candidate SHA-256: `d4b2561b1357ab2d4a085736e8b25daf06ac9dbf4d0dc22e43a94746557aa3da`.
+- Development: 1,287 observations (429 landslide, 858 background), original matched groups and three frozen geographic folds with minimum 5 km embargo. Static: unchanged 1,308 development observations / 19 predictors.
+- All 27 protected file hashes captured before consolidation match afterward, including comparison CSVs, original modelling datasets, partition manifest, corrected development network sidecar, terrain/enhancement inputs, candidate metadata/support reference and all three model artifacts. Active static and legacy temporal reload parity passed.
+- Corrected comparison unchanged: SVM ROC-AUC 0.796094 / AP 0.632624; LR 0.790104 / 0.627146; LightGBM 0.734290 / 0.608154; XGBoost 0.716416 / 0.577352; RF 0.695201 / 0.541146. SVM remains preferred on ranking metrics; LR has slightly higher recall, F1 and balanced accuracy. No claim of statistical superiority or best performance on every metric.
 
-The corrected artifact SHA-256 is `d4b2561b1357ab2d4a085736e8b25daf06ac9dbf4d0dc22e43a94746557aa3da`. The earlier sections below marked as pre-correction are comparison evidence. The combined modelling inputs are loaded for frozen partition verification. Held-out predictors and labels were not used for model selection or evaluation.
-
-November complete-cell OOD counts below are ordered as outside development min/max, absolute standardized value above five, and either condition.
-
-| Predictor | Outside range | Above five | Either |
-|---|---:|---:|---:|
-| Elevation | 2 | 1 | 3 |
-| Slope | 0 | 1 | 1 |
-| Plan curvature | 2 | 3 | 3 |
-| TWI | 11 | 12 | 12 |
-| Clay | 1 | 0 | 1 |
-| Silt | 3 | 1 | 3 |
-| Bulk density | 33 | 16 | 33 |
-| Road distance | 27 | 142 | 143 |
-| Waterway distance | 63 | 75 | 75 |
-| NDVI | 19 | 5 | 19 |
-| NDVI change | 4 | 15 | 15 |
-| Forest loss | 1 | 22 | 22 |
-| MERIT upstream area | 28 | 20 | 37 |
-| MERIT HAND | 0 | 2 | 2 |
-| Soil moisture | 3 | 3 | 6 |
-| 7-day runoff | 2 | 144 | 144 |
-| 30-day runoff | 0 | 69 | 69 |
-
-Both aspect terms, profile curvature, sand and all five rainfall windows had zero flags. Of the 470 flagged complete cells, 373 had one flagged predictor, 76 had two and 21 had three. Corrected supported/OOD/incomplete totals are 1,630/344/262 for East Malaysia, 1,160/116/181 for Peninsular Malaysia and 34/10/90 unassigned.
-
-Of 2,690 jointly supported cells, 2,175 stayed in the same category. Historical Higher cells moved to Lower in 279 cases and Moderate in 78. Historical Lower cells moved to Higher in 21 cases and Moderate in 17. Historical Moderate cells moved to Higher in 18 cases and Lower in 102.
-
-Across all paired cells, the sum of the fitted coefficients times the standardized predictor changes matches the observed margin difference within 1e-9. Cell `static-10000-1000-18` moved Higher to Lower (+0.1332 to −1.6309). Its main changes in margin contribution were forest loss −1.2338, 7-day moisture −0.3561 and 30-day rainfall −0.1943. Cell `static-10000-1000-19` moved Higher to Moderate (+0.1548 to −0.0390), with moisture −0.2741, forest loss +0.2259 and NDVI change +0.1834. Cell `static-10000-1003-19` moved Higher to Moderate (+0.6176 to +0.0240), with 30-day rainfall −0.3020, moisture −0.2234 and 7-day rainfall −0.0464. These contributions explain the model score changes, not landslide causation.
-
-For supervisor approval, freeze the corrected artifact and evaluate it once on the original 642 held-out records with January 2022 OSM extraction and no tuning. Report academic metrics separately from the masked research preview. Operational national publication remains subject to the original 3,229-supported-cell gate and deployment checks.
-
-The research candidate now uses the pinned January 2022 Geofabrik archive for development and national road and waterway distances. The development loader validates 1,287 unique IDs and matching coordinates before replacing those two columns. Runoff and upstream-area definitions were retained. The corrected model was fitted on the frozen development partition at C=1.0 and passed all-development reload parity at 1e-12.
-
-| Date | Complete | Supported | Severe OOD | Incomplete | Lower | Moderate | Higher |
+| Validated saved assessment | Supported | Severe OOD | Incomplete | Lower | Moderate | Higher | Not assessed |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 2023-01-01 | 3241 | 2857 | 384 | 586 | 1807 | 141 | 909 |
-| 2026-11-22 | 3294 | 2824 | 470 | 533 | 2172 | 114 | 538 |
+| 2023-01-01 | 2857 | 384 | 586 | 1807 | 141 | 909 | 970 |
+| 2026-11-22 | 2824 | 470 | 533 | 2172 | 114 | 538 | 1003 |
+| 2026-11-24 | 2849 | 445 | 533 | 2196 | 107 | 546 | 978 |
 
-The November correction increased support by 147 cells to 73.8%. The 3,229-cell publication gate remains failed. Earth Engine reported ERA5-Land through 21 November 2026 and IMERG through 29 November at 02:30 UTC. The common end-exclusive assessment date remains 22 November. Held-out evaluation and promotion remain blocked.
+Actual discovery of completed local coverage/tile provenance still resolves 24 November as latest; no newer local assessment exists. No new inference was run. The grid remains 3,827 cells and the operational publication gate remains 3,229 supported cells: shortfall 380. Frozen metadata's older national-status string is historical bootstrap evidence; Notebook 05 and runtime discovery use validated coverage for volatile current status. Immutable metadata was deliberately not rewritten, preserving private restore compatibility.
 
-Date reviewed: 2026-11-30 (Malaysia time)
-
-## Pre-correction record — frozen candidate
+## Reserved testing and prepared one-time academic protocol
 
-The preferred candidate is a balanced linear-kernel SVC with `C=1.0`, threshold `0.0`, no new hyperparameter search, and 1,287 development rows. Its ordered contract is:
+Identity/label/partition-only validation confirms 642 reserved observations: 214 landslide and 428 matched background. Membership SHA-256: `bd297c3ad8a00ff06c288fca2f9fc786df9a9a92550ad0c000233e97d0baa76a`. No held-out predictor distributions, corrections, scores or metrics were generated. Existing `heldout_model_comparison.csv` is historical benchmark evidence without corrected candidate provenance, and is not used as corrected final testing evidence.
 
-1. `elevation_m`
-2. `slope_deg`
-3. `aspect_sin`
-4. `aspect_cos`
-5. `profile_curvature_m_inv`
-6. `plan_curvature_m_inv`
-7. `topographic_wetness_index`
-8. `soil_clay_surface`
-9. `soil_sand_surface`
-10. `soil_silt_surface`
-11. `soil_bdod_surface`
-12. `road_distance_m`
-13. `waterway_distance_m`
-14. `ndvi_pre_event`
-15. `ndvi_change_2y`
-16. `forest_loss_5y_250m_pct`
-17. `merit_upstream_area_km2`
-18. `merit_hand_m`
-19. `rain_1d_mm`
-20. `rain_3d_mm`
-21. `rain_7d_mm`
-22. `rain_14d_mm`
-23. `rain_30d_mm`
-24. `soil_moisture_7d_m3m3`
-25. `runoff_7d_mm`
-26. `runoff_30d_mm`
+The exact pinned archive `app/backend/pilot_data/malaysia-singapore-brunei-220101-free.shp.zip` was verified against its original receipt (360,854,570 bytes; SHA-256 `a17c9ace7bb2c0a5af50ec30ad7a8d4b5bcb9a3642164479c1684f19544f13a8`). Prepared correction reuses `pilot_environment.sample_network`, existing nearest-line geometry, EPSG:3857 distances and coordinate handling. It writes only `data/processed/features/temporal_network_2022_heldout.csv` after authorization, never extends or overwrites the frozen development sidecar. That held-out file has not been created.
 
-The final candidate code and artifact have no GLC-FCS30D, MODIS, Dynamic World, or `landcover_pre_event_class` dependency. The old script filename is retained only because earlier audit evidence references it.
+The existing `validate_modis_replacement.py` now provides membership validation, authorization guard, deterministic correction and one-time frozen evaluation. Normal notebook execution calls `academic_evaluation(execute=False)`, which reports pending or loads provenance-verified saved results. The approved execution would score every complete reserved observation, including severe OOD, and separately report frozen supported-subset performance; incomplete records are not silently imputed or excluded without denominator/class counts. ROC-AUC, AP, accuracy, precision, recall, F1, balanced accuracy, specificity, confusion matrix and curve coordinates are prepared. Empty/single-class metrics are explicit nulls with reasons. Notebook 04 renders saved ROC/PR curves only when real approved results exist.
 
-## 2023 extreme-margin investigation
+**Remaining scientific action:** explicitly approve protocol `frozen-26-svm-one-time-academic-holdout-v1`. Only then record the user's authorization, timestamp and frozen SHA in `outputs/model_evaluation/final_common_features_v1/academic_heldout_authorization.json`, and call `academic_evaluation(execute=True)` once. A lock prevents concurrent evaluations. Saved result provenance validates model, membership, network sidecar and training inputs. No authorization record or result has been created. No tuning follows the result. Academic evaluation does not waive operational acceptance, promote a model or regenerate maps.
 
-The 2023 candidate scored 3,241 cells and retained 586 cells unscored. Margins ranged from -40.8795 to +53.9194. The 20 lowest and 20 highest cells were inspected without clipping or changing values.
+## Environmental overlay diagnosis and correction
 
-- Very negative margins are dominated by road distance. Audited cells reached 26,076 m compared with a development maximum of 13,882 m.
-- Very positive margins are dominated by MERIT upstream area. Audited cells reached 11,756.6 km2 compared with a development maximum of 632.0 km2.
-- Waterway distance reached 19,184 m compared with a development maximum of 10,535 m.
-- NDVI, soil, elevation and terrain fields retain their documented units and plausible physical ranges. No latitude/longitude swap, unit conversion, feature-order or saved-model reload mismatch was found.
-- The evidence supports valid but severe national extrapolation more strongly than a simple coordinate or unit error. These margins are not probabilities.
+Initial local `public/data` and `dist/data` registries both contained only 18 November; stale production files were a vulnerability but were not the sole observed cause. Cached eligible observations already supported rainfall through 28 November and daily moisture/runoff through 23 November. The existing public cloud publication also contained those rasters, while the local FastAPI process had no CLOUD_REFRESH_URL configured. Thus local raster restoration was missing, and the old one-shot registry hook could remain stale. Explorer additionally reused the last enabled layer's metadata across different factors.
 
-The adopted policy is warning-only: a cell is flagged when any predictor is outside its development min/max or its maximum absolute standardized value exceeds 5. Missing/non-finite cells remain unscored. Valid extremes are neither clipped nor silently excluded.
+| Display factor | Previous local raster | Verified latest restored raster |
+|---|---|---|
+| Rainfall - GPM IMERG V07 | 2026-11-18 | 2026-11-28 |
+| Surface moisture - ERA5-Land daily | 2026-11-18 | 2026-11-23 |
+| Surface runoff - ERA5-Land daily | 2026-11-18 | 2026-11-23 |
 
-## Pre-correction record — November 2026 assessment
+The already published public release was restored using the existing digest-verified path; no new raster computation or workflow dispatch was needed. The local launcher now defaults to the existing public cloud follower URL, with explicit environment override supported. FastAPI was restarted with that URL. Its existing follower subsequently discovered and installed a newer release automatically. Dynamic registry and PNG reads now use `/api/environmental-maps/` from the refreshed public directory, independent of the built dist/data copy. Versioned image requests reject stale versions with 409, avoiding falsely cached same-date replacements. Restricted research files are not permitted by this endpoint.
 
-The latest defensible assessment date tested is **2026-11-22**, with observation intervals ending exclusively at the start of that date. Earth Engine reported IMERG through 2026-11-28 03:30 UTC, but ERA5-Land daily data only through 2026-11-21. Therefore 2026-11-22 is the latest end-exclusive date for which all 7-day and 30-day ERA5 windows were complete at review time.
+The existing exporter stages/validates both West/East images, commits the pair before its registry and rolls back on install failure. Validated national observations, exact source slots and coverage requirements remain. A fingerprint of observations, processing status and scale detects same-date revisions; unchanged valid content is reused. Each factor has independent updated/no-change/source-unavailable/stale/failed outcomes and bounded transient retries. Public restoration validates complete PNG pairs and hashes before any installation, with rollback and a shared reader/writer lock. Required model-input failure remains independent and blocks inference.
 
-Completeness checks passed:
+Explorer's per-factor source, date, units, colors, processing status and version now derive from that factor. Latest mode follows validated registry updates through the existing dashboard refresh cycle; explicit historical selections stay pinned and available dates populate the selector. New image sources stay hidden until the requested sources load; previous layers and displayed metadata survive failure. Unchanged URLs reuse image cache. The observation date is distinct from susceptibility date.
 
-- IMERG: 48/48, 144/144, 336/336, 672/672 and 1,440/1,440 half-hourly observations for the 1, 3, 7, 14 and 30-day windows.
-- ERA5-Land: 7/7 moisture days, 7/7 runoff days and 30/30 runoff days.
-- Landsat annual NDVI: one complete 2025 composite and one complete 2023 comparison composite. NDVI is sampled at the trained 30 m point definition.
-- Hansen 2025: loss years 2021-2025 relative to the tree-cover-2000 baseline, calculated inside the trained 250 m buffer definition.
-- The meteorological values retain the established 10 km overview sampling; static predictors reuse the unchanged 3,827-cell reference grid.
+Observation-source behavior remains: rainfall always uses IMERG; only moisture/runoff expose latest eligible / daily / hourly-derived options. Latest selects the newer eligible regional cached date, with ties favoring daily. Hourly moisture averages 24 hours; runoff sums interval-ending observations from 01:00 through next midnight. Recent-day diagnostics use intervalEndDays for runoff, and the source timestamp query now includes the following midnight. No hourly-derived source enters the frozen model.
 
-Final local candidate output:
+## Existing notebooks and actual execution
 
-- planned cells: 3,827
-- scored cells: 3,294
-- unscored cells: 533
-- OOD-warning cells: 741 (19.4% of all cells)
-- score quantiles (minimum, 1%, median, 99%, maximum): -43.6537, -23.4445, -1.7700, 1.9501, 52.3205
-- saved-model reload parity: absolute tolerance `1e-12`
-- automatic publication: disabled
+| Notebook | Modified existing sections | Actual kernel execution in this consolidation |
+|---|---|---|
+| 01 | Setup and Section 11 export guard; original methodology retained | Cells 1, 24; read-only hashes and existing inventory summary |
+| 02 | Extraction/diagnostic switches disabled; explicit global regeneration guard through completed extraction cells; authoritative handover | Cells 2, 49; saved corrected inputs only |
+| 03 | Sampling/extraction/export guard; Section 9 corrected development-only EDA | Cells 2, 20, 22; existing summary, coverage, distributions, static land-cover context and 26-predictor correlation paths refreshed |
+| 04 | Removed unused search imports/grids; saved fold/mean/SD reconciliation; academic guard inside Section 6 | All 12 existing code cells: 2,4,6,8,10,11,13,15,17,19,21,23; result-loading mode, zero fits |
+| 05 | Dynamic validated dates, separate susceptibility/support maps, state/regional coverage, transitions and standardized contributions, current status | All six existing code cells: 2,4,6,8,10,12; saved tiles only |
 
-## Pre-correction record — gate decision
+Execution used real Jupyter kernels through nbclient. No Run All claim is made for Notebooks 01-03; their unaffected earlier outputs remain historical saved evidence. Plotting dependencies matplotlib/geopandas were installed in the existing environment. Notebook JSON and Python syntax were checked. Two verification defects (state-name lookup and a frontend TypeScript union) were corrected; affected cells/build were rerun. Boundary-mismatched cells remain explicitly unassigned instead of being attributed arbitrarily to a state.
 
-The dated extraction, provenance, completeness, minimum scored-cell and reproducibility gates pass. The national extrapolation safeguard does **not** pass cleanly: 741 cells are flagged and the extreme-margin pattern persists. This is a scientific deployment concern, not a reason to modify the frozen acceptance criteria after seeing results.
+Current generated maps: `outputs/model_evaluation/modis_replacement_candidate/national_susceptibility_map.png` and `national_support_map.png`; coverage: `support_coverage_by_state.csv`. Actual rendered susceptibility was visually inspected. The historical dated support figure/table remain reproducibility evidence. Existing Notebook 03 figure/CSV paths were overwritten with corrected development-only data; no new experiment directory was created. Historical-to-latest stored margin changes match coefficient-times-standardized-feature changes within 1e-9; contributions describe model arithmetic, not causality.
 
-Consequently:
+## Dashboard, verification and deployment
 
-- the 642 held-out observations were not accessed;
-- no final held-out metric was calculated;
-- the 26-feature artifact remains a candidate;
-- the active 27-feature model was not replaced;
-- the active model hash remains `82bc589f8c025ffa25139649de880a4624689cc57ba8c31006478ccdf925e056`;
-- no notebook was updated to describe the candidate as final;
-- the dashboard, static assessment, Cloudflare, GitHub Actions, Google authentication and publication workflow were not changed.
+The existing model-evaluation consumer now supplies all five algorithms for both static and corrected temporal branches, with ROC-AUC SD, AP and classification metrics. Independent academic testing is explicitly pending; historical results are not substituted. Six original dashboard tests plus environmental, incident and seven consolidation tests passed: 20 total. Tests cover authorization-before-predictor-read, synthetic undefined metrics, second-file rollback, same-date revisions/no-change reuse, permanent-failure preservation, invalid cloud pair rollback, content-version rejection and interval-ending diagnostics. Candidate/static/legacy reload checks and protected hashes passed. Final production build passed with the existing bundle-size advisory; no unrelated bundling redesign was made.
 
-## Pre-correction record — acceptance review
+Actual HTTP checks returned 200 for health, dashboard, live registry, both regional PNGs for all three latest factors, and latest research coverage (24 November / 2,849 supported). Browser UI in the authorized existing Chrome window confirmed latest rainfall (28 November), latest moisture (23 November), explicit historical runoff (18 November), and all ten comparison rows plus pending academic status. One real comparison screenshot is `outputs/documentation/explorer/model-comparison-current.png`; it precedes a subsequent punctuation-only correction. Earlier real static/historical/latest map and outage screenshots remain in that directory. The final native browser pipe became unavailable, so latest-runoff UI, source-selector interaction, new-release arrival during an open tab, and a fresh Incident Monitor/static/historical/latest full UI sweep were not all reverified in this consolidation. API/regression checks cover their applicable data paths; no browser result is fabricated.
 
-The bounded final review froze the existing development-evidence rule before any held-out access:
+Local implementation is complete; public cloud data was consumed, not republished. No Worker redeployment, secrets, IAM changes, paid infrastructure or private upload occurred. Deploy the reviewed application/workflow changes through the normal process, route `/api/environmental-maps/` to FastAPI, and set CLOUD_REFRESH_URL for manually launched services. `app/deploy/CLOUD_REFRESH.md` documents these changes and the unchanged private research prerequisites. Private research deployment/credentials remain an external dependency; no claim of newly deployed hosted safeguards is made.
 
-- a complete cell is **sufficiently supported** only when every predictor is within the frozen development minimum/maximum and the largest absolute standardized predictor value is no greater than 5;
-- a complete cell outside either boundary is **insufficiently supported for final national publication**;
-- its raw margin may be retained for reproducibility and diagnosis, but it must not be presented as an accepted susceptibility result;
-- missing/non-finite cells remain unscored;
-- neither environmental values nor margins are clipped.
+## Cleanup and retained historical evidence
 
-This uses the already documented thresholds and does not select a new rule from held-out performance.
+No duplicate notebook was found; Notebook 06 is a distinct environmental data-preparation notebook and was retained. No installed dependency directory was cleaned. Candidate metadata, original samples/held-out split, correction sidecar, historical ZIP, support reference, static grids, all dated assessments, annual caches, incident evidence and cloud configuration remain.
 
-Applying the frozen rule gave:
+The four tracked experimental scripts `app/backend/dynamic_world_sensitivity.py`, `landcover_harmonisation.py`, `modis_landcover_feasibility.mjs`, `prepare_modis_replacement_points.mjs`, and tracked directories `outputs/dynamic_world_sensitivity/`, `outputs/landcover_harmonisation/` were retained: the scripts reference one another and their outputs document rejected source experiments. Exact deletion proposal is those six paths only after the supervisor confirms that the retained audit summaries are sufficient and the source-level reproducibility evidence is no longer required. None was deleted automatically.
 
-| Assessment | Complete/scored | Outside development range | Any predictor >5 SD | Any severe OOD | Sufficiently supported |
-|---|---:|---:|---:|---:|---:|
-| 2023-01-01 | 3,241 | 283 | 493 | 542 | 2,699 |
-| 2026-11-22 | 3,294 | 293 | 565 | 617 | 2,677 |
+Historical interpretation retained: land-cover replacement/harmonisation and log1p alternatives were investigated previously and were not adopted. Categorical land cover remains excluded only from the corrected temporal model; it remains relevant to static modelling, screening and visualization. No experiment was repeated during consolidation. Original 27-feature comparison evidence remains in `historical_27_feature_results.zip`, which the exporter still reads for legacy feature-contract provenance.
 
-For November 2026, 72 cells exceed 10 standard deviations on at least one predictor. The strongest feature-level findings are waterway distance (208 cells above 5 SD), road distance (202), runoff over 7 days (144), runoff over 30 days (69), and upstream area (20). Upstream area reaches 446 SD and materially dominates some margins.
+Last observed automatic public synchronization: `2026-11-30T18:00:00.000Z`, published `2026-11-30T18:03:05.645Z`.
 
-The existing warning-only policy is therefore rejected for final acceptance. Treating these cells merely as warnings would retain 3,294 scores but would not resolve whether those margins are scientifically supported. Treating them according to the frozen support rule leaves 2,677 November cells, below the predeclared minimum of 3,229.
+## Preserved final comparison evidence
 
-**Final Stage 1 decision: NO-GO.** The national-support gate fails. Consequently the held-out partition remains unused, the active model remains unchanged, notebooks and FYP documentation are not rewritten to call this candidate final, and experiment cleanup/promotion is not performed.
+The following numerical evidence is unchanged from the completed bounded comparison; it was loaded and reconciled, not recomputed by training.
 
-Resolving this blocker would require a separately justified development-only modelling decision, such as reconsidering the strongly skewed upstream-area representation or narrowing the formal spatial domain. It cannot be resolved by inspecting held-out performance, weakening the OOD rule after observing national predictions, or clipping values.
+### Existing configurations reused
 
-## Adopted development direction and bounded coverage investigation
+Seed 2026 throughout. Logistic Regression: balanced weights, max_iter=3500, scaled numerical inputs, C by folds 1/2/3 = 1.0/0.03/1.0. Random Forest: 250 trees, balanced_subsample, n_jobs=2, min_samples_leaf=10 throughout, max_depth=8/8/5. XGBoost: 200 trees, hist, logloss, scale_pos_weight=2, n_jobs=2; fold (depth, learning rate, min_child_weight) = (2,0.07,5), (2,0.03,15), (3,0.03,15). Linear SVM: linear kernel, balanced weights, scaled numerical inputs, C=1.0 for all folds. LightGBM: binary GBDT, 150 trees, learning_rate=0.05, max_bin=127, balanced weights, subsample=colsample_bytree=1, n_jobs=2; depth=3 and leaves=7 throughout, (min_child_samples, reg_lambda)=(30,5),(30,5),(15,1). Other estimator defaults are recorded by the pinned execution versions below.
 
-The authoritative temporal training contract was subsequently changed to the adopted 26 numerical predictors. Original datasets retain land cover, and the legacy 27-feature active artifact remains recoverable until promotion. The matched groups, targets, frozen folds, 5 km embargo, balanced Linear SVM and fixed `C=1.0` were preserved.
+The four comparator configurations reuse original training-only inner-fold selections separately for each outer fold. There is no corrected inner-search score: temporal inner_roc_auc is intentionally empty, not copied from historical results. SVM was rerun only to obtain all required metrics consistently; its fold ROC-AUC matches the frozen candidate evidence within 1e-6.
 
-The 533 incomplete November cells were audited from the existing table without repeating Earth Engine extraction:
+Execution versions: Python 3.14.2, scikit-learn 1.9.1, XGBoost 3.4.1, LightGBM 4.7.0. Missing XGBoost/LightGBM and notebook execution dependencies were installed in the existing backend environment. Historical runtime versions are not established by these archived CSVs, so before/after differences cannot be attributed solely to features.
 
-- ERA5-Land soil moisture and both runoff fields: 371 cells each, with shared land-mask gaps;
-- profile and plan curvature: 133 cells each;
-- SoilGrids bulk density: 97 cells; clay, sand and silt: 93 each;
-- MERIT TWI and upstream area: 81 cells each;
-- NDVI change: 34; forest loss: 23; NDVI: 20;
-- waterway distance: 14; HAND: 9; road distance: 8.
+### Corrected temporal means and ROC-AUC SD
 
-Missingness overlaps strongly: 264 cells lack exactly three predictors, primarily the three ERA5-Land fields. The most affected tiles include `114_5`, `100_2`, `100_3`, `113_8`, `114_6`, `106_2` and `107_3`, consistent with coastal/boundary and source-mask limitations. No coordinate inconsistency or failed national batch was found. Zero substitution, arbitrary imputation and neighbouring-pixel fabrication were rejected.
+All values are unweighted means across three geographic folds; SD uses ddof=1. AP is sklearn average_precision_score, not trapezoidal PR area. Existing pr_auc CSV column names remain for dependency compatibility. Classification thresholds are margin 0 for SVM and probability 0.5 for the other classifiers.
 
-Development-only skewness supported a predeclared `log1p` test for upstream area, road distance, waterway distance and 7/30-day runoff. The transformation preserved feature count and ordering semantics, but failed its declared predictive gate:
+| algorithm | roc_auc_mean | roc_auc_sd | pr_auc_mean | accuracy_mean | precision_mean | recall_mean | f1_mean | balanced_accuracy_mean | train_validation_auc_gap_mean |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| LinearSVM | 0.796094 | 0.074329 | 0.632624 | 0.719503 | 0.572802 | 0.757576 | 0.647217 | 0.729021 | 0.081094 |
+| LogisticRegression | 0.790104 | 0.080062 | 0.627146 | 0.720280 | 0.567626 | 0.771562 | 0.650536 | 0.733100 | 0.081861 |
+| LightGBM | 0.734290 | 0.055233 | 0.608154 | 0.689200 | 0.529247 | 0.610723 | 0.565268 | 0.669580 | 0.252944 |
+| XGBoost | 0.716416 | 0.065643 | 0.577352 | 0.662782 | 0.493466 | 0.606061 | 0.543340 | 0.648601 | 0.254917 |
+| RandomForest | 0.695201 | 0.076833 | 0.541146 | 0.689977 | 0.540666 | 0.482517 | 0.508410 | 0.638112 | 0.290148 |
 
-| Candidate | ROC-AUC | PR-AUC | F1 | Balanced accuracy | ROC-AUC SD |
-|---|---:|---:|---:|---:|---:|
-| Original 26-feature SVM | 0.791930 | 0.629864 | 0.633080 | 0.713869 | 0.089632 |
-| `log1p` 26-feature SVM | 0.773021 | 0.604903 | 0.611715 | 0.696387 | 0.076621 |
+### Actual fold-level metrics
 
-The PR-AUC decrease was 0.024961, exceeding the predeclared maximum decrease of 0.02. The transformed model was therefore rejected and was not evaluated on held-out data. The original untransformed 26-feature candidate remains the preferred development artifact.
-
-Both assessments were regenerated from their validated dated tables, without Earth Engine re-extraction: 3,241/3,827 complete cells for 2023 and 3,294/3,827 for 2026. The severe-support limitation remains; promotion and automatic publication remain disabled.
-
-## Pre-correction record — supported-domain assessment
-
-The 22 November 2026 grid was joined to the existing FAO GAUL 2015 level-1 boundaries without modifying coordinates. GAUL left 134 small/coastal cells unassigned; those labels were retained as `Unassigned` rather than fabricated.
-
-| Region | Supported | Severe OOD | Incomplete |
-|---|---:|---:|---:|
-| Peninsular Malaysia | 1,130 | 146 | 181 |
-| East Malaysia | 1,516 | 458 | 262 |
-| GAUL-unassigned | 31 | 13 | 90 |
-
-The largest state burdens are Sarawak (929 supported, 317 severe OOD, 126 incomplete), Sabah (586, 141, 132), Pahang (290, 52, 36), Johor (150, 22, 53) and Perak (181, 25, 19). Full state counts are stored in `support_coverage_by_state_2026-11-22.csv`.
-
-Grid connectivity confirms that the supported domain is not a single nationwide surface:
-
-- supported: 28 connected components; largest component 1,418 cells (53.0%); 11 singletons;
-- severe OOD: 183 components; largest 110 cells (17.8%); 115 singletons;
-- incomplete: 158 components; largest 51 cells (9.6%); 94 singletons.
-
-The gaps are therefore geographically fragmented, particularly across East Malaysia and coastal/boundary locations. A selectively displayed research map is defensible only when severe-OOD and incomplete cells are visibly masked and the result is not described as complete national publication.
-
-## Final missing-data recovery decision
-
-No recovery was applied because the available alternatives change feature definitions or fabricate values:
-
-- ERA5-Land gaps follow the product land mask. Nearest-land or polygon-average substitution would change the trained point-sampling definition.
-- 107 curvature gaps are explicitly `FLAT_BELOW_0.5_DEG`; the established quadratic implementation returns undefined curvature below this slope because its curvature equations are unstable as the gradient approaches zero. Assigning zero would change the definition. A further 26 cells lack a valid 5x5 SRTM window.
-- Same-source soil diagnostics exist for only 9 texture cells and 11 bulk-density cells, and they come from a diagnostic extraction path rather than the accepted predictor source contract.
-- MERIT gaps are source-mask limitations. Nearest-pixel filling would change point-based hydrological representation.
-
-These cells remain unscored.
-
-## Pre-correction record — research and deployment scope
-
-- **A — recommended for the FYP research presentation:** retain the nationwide research objective, but display predictions only for the 2,677 supported cells and explicitly mask 617 severe-OOD and 533 incomplete cells. This is scientifically transparent but does **not** pass the original nationwide publication gate.
-- **B — possible only with supervisor approval:** formally narrow the validated prediction domain. This could support a different research claim, but it does not satisfy the existing nationwide acceptance criterion and requires the methodology and evaluation scope to be frozen before held-out access.
-- **C — required for the active deployment now:** retain the original 27-feature active model until additional independent labelled observations or an approved restricted domain resolves support. This preserves the current deployment gate and rollback position.
-
-Accordingly, the preferred 26-feature model remains a development candidate, the held-out observations remain unused, and automatic temporal publication remains disabled.
-
-## Consolidated implementation verification — 30 November 2026
-
-This section supersedes the earlier implementation-status statements above. Earlier modelling experiments remain historical evidence and were not repeated. No held-out evaluation, candidate refitting, active-model replacement or public research publication was performed.
-
-### Notebook implementation and execution
-
-The existing notebooks were edited directly; numbering and filenames were preserved. The affected read-only cells were executed as Python cell source in the existing backend environment, with actual stdout saved into notebook outputs. This was direct cell execution, not a full Jupyter-kernel Run All; IPython/nbclient are not installed. All four notebook JSON documents and every code cell passed syntax validation.
-
-| Notebook | Existing sections updated | Executed code cells (zero-based) | Result |
-|---|---|---|---|
-| 02 Environmental Feature Engineering | Section 6, Section 8, handover and final contract check | 49 | 1,287 corrected development observations; required January 2022 OSM sidecar and exact 26-feature contract verified |
-| 03 Background Sampling | Section 8 authoritative read-only handover | 20 | Corrected loader used; IDs, coordinates, labels and 1:2 groups preserved; no dataset overwrite or background regeneration |
-| 04 Model Training | Section 5.4 frozen SVM; historical comparison labels; retraining default disabled | 19 | Saved candidate loaded; reference-score parity within 1e-12; corrected saved development metrics displayed |
-| 05 Model Export and Susceptibility Inference | Sections 1–6 | 2, 4, 6, 8, 10, 12 | Actual dated national assessments, source provenance, support/category counts, transitions, API discovery and publication gate displayed |
-
-Notebook 05 was executed again after genuine live generation of the 24 November assessment. Historical extraction, background generation, algorithm comparisons and held-out evaluation cells were deliberately not executed. The changed legacy training-helper flag was syntax-validated, not used to run legacy training. Historical/source cells remain available for reproducibility; they are not an instruction to repeat those experiments.
-
-### Model and national inference
-
-Frozen candidate: `outputs/model_evaluation/modis_replacement_candidate/temporal_linear_svm_candidate.joblib`.
-
-Verified SHA-256: `d4b2561b1357ab2d4a085736e8b25daf06ac9dbf4d0dc22e43a94746557aa3da`.
-
-Ordered features remain the 26 names in `metadata.json`, with signature `27cd72f449717b59`, balanced linear SVC, C=1.0 and threshold 0. Corrected development evidence remains ROC-AUC 0.796094 (SD 0.074329), average precision 0.632624, precision 0.572802, recall 0.757576, F1 0.647217 and balanced accuracy 0.729021. These are saved geographic development-validation metrics, not new CV runs or held-out results.
-
-Active static artifact verified at `dfe580544f6cc1f1b401673db03d6607c355ec6eaaceadc02a871909f17f4868` (19 features). Active legacy temporal artifact verified at `82bc589f8c025ffa25139649de880a4624689cc57ba8c31006478ccdf925e056` (27 features).
-
-The initial live check returned no change at 22 November. A later live check found IMERG through **29 November 2026 02:30 UTC** and ERA5-Land daily through **23 November 2026 00:00 UTC**. The latter permitted the end-exclusive **24 November 2026** assessment. It was genuinely extracted, scored, fully validated in staging and installed at `app/backend/temporal_data/2026-11-24-10000`. Completion was **30 November 2026 07:59:02 UTC / 15:59:02 MYT**. Annual NDVI and forest-loss values were reused from 22 November with recorded source-table hash and matching annual provenance. A subsequent real `--latest` run returned successful no-change at 24 November.
-
-| Date | Complete | Supported | Severe OOD | Incomplete | Lower | Moderate | Higher | Not assessed |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 2023-01-01 | 3,241 | 2,857 | 384 | 586 | 1,807 | 141 | 909 | 970 |
-| 2026-11-22 | 3,294 | 2,824 | 470 | 533 | 2,172 | 114 | 538 | 1,003 |
-| 2026-11-24 | 3,294 | 2,849 | 445 | 533 | 2,196 | 107 | 546 | 978 |
-
-Latest support is **74.4447%**. The frozen 3,229-supported-cell gate still fails, now by **380 cells**. Earlier metadata documenting the November 22 gate is retained as dated evidence. The annual compatibility cap remains 31 December 2026.
-
-Inference now uses an OS-backed single-writer lock, typed source-incompleteness errors, structured refresh status, finite JSON values and full pre-install validation. Validation reconciles all grid IDs, geometries, tile inventories, model hashes, feature order, table/export values, counts, frozen support decisions, model scores and unsupported masking. Nine Python tests passed, covering valid/missing/duplicate/misaligned timestamps, concurrent writers, staging success, rejected staging, previous-state preservation, corrupted/missing tiles, exposed unsupported scores, annual reuse, optional-cover rollback, incident persistence and migration. Synthetic future-date fixtures were temporary and removed; they were not authoritative assessments.
-
-### Environmental scheduling and restricted research storage
-
-Live Cloudflare evidence showed successful `python_dispatch` and `python` jobs for **2026-11-30T06:00:00.000Z**, one attempt each. [GitHub run 15](https://github.com/tzee27/fyp_landslide/actions/runs/46363364764) succeeded after the Cloudflare dispatch at 06:00:40 UTC. Publication completed at 06:02:16 UTC; all **30** public environmental artifacts were downloaded and SHA-256 verified. This is scheduled environmental-refresh evidence beyond manual run 14.
-
-The existing workflow now contains opt-in private restore, frozen-model preflight, `--latest` inference and private publication steps. It preserves WIF and the existing scheduler/concurrency group. Required frozen inputs are restored from persistent private state, not assumed to survive on a previous runner. A new minimal `development_support.json` contains only the 1,287-development-row min/max bounds and frozen provenance, avoiding transfer of held-out predictor tables. Its SHA-256 is pinned in the workflow: `f80ca7cc901e0eb6984b9d32c99c2e3c3078f260461b182fc398ae60bc8639f4`.
-
-Authenticated `/research/*` routes and separate D1 tables prevent private manifests and blobs from being read through public environmental endpoints. Compressed streams are chunked at 850,000 bytes; content-addressed storage retains dated history without duplicate objects. The isolated Python round trip passed for 356 files / 359 unique chunks using in-memory transport, with no external writes. Eight Worker tests passed, including unauthorised access, public/private blob separation, publication conflict and scheduler ownership/retry handling.
-
-Measured gzip level-6 assessment totals: 2023-01-01 **3,681,630 bytes** (largest file 882,103); 2026-11-22 **3,691,319 bytes** (886,373); 2026-11-24 **3,685,366 bytes** (884,100). No paid service or R2 binding was enabled.
-
-Dynamic World failure rolls back only its own generated files, preserves previous source dates and reports stale/failed component status. Independent environmental work can continue; required temporal failures still prevent assessment completion. Publication requests retry transient transport/server/rate-limit errors with bounded delays; scheduler attempts are capped and configuration-blocked failures stop repeat dispatch until explicitly retried after repair. The daily PNG writer now supplies its actual EPSG:3857 CRS and transform; actual browser overlay alignment remains unverified.
-
-**Not deployed or live-tested:** the new private research Worker routes/tables, initial private seed and hosted research inference steps. `RESEARCH_TOKEN` is absent from the local environment. Exact setup is documented in `app/deploy/CLOUD_REFRESH.md`: apply additive tables, deploy reviewed Worker code, provision the dedicated Worker/GitHub/backend secret, seed verified private state, then enable `ENABLE_RESEARCH_REFRESH` and observe a scheduled research run. Public environmental success does not prove that these new steps ran.
-
-### Dashboard and incident workflow
-
-Explorer uses the existing DataProvider refresh cycle for assessment discovery. Tile loads are pinned to date/model version and committed only when the entire requested batch succeeds; the previous map survives failures. Cell requests carry the same model version, with backend 409 rejection of mismatches. Refresh state and separate environmental versus susceptibility timing are displayed; unsupported counts and model version accompany the dated research map.
-
-The frontend production build passed. The actual local backend and frontend were started. HTTP runtime checks passed for static (3,466 scored), historical temporal, November 22 and latest November 24 coverage; supported/severe-OOD/incomplete cell details; masking; model-version mismatch rejection; and preview disabled by default.
-
-**Browser interaction, screenshots, colour/legend appearance, map navigation and actual overlay alignment are not verified.** The browser access host was unavailable. Automatic approval review rejected inspecting the existing Chrome “Documentation Review” window because it could reveal unrelated private content. Permission to use that window was requested; no screenshot was fabricated or substituted.
-
-Reviews now persist their original lead snapshot, approval timestamp, evidence, provenance and duplicate-review flag in the existing SQLite database. Legacy rows migrate additively and remain visible even if their source lead disappears; unavailable historical timestamps/evidence are explicitly left unavailable. Tests passed for retained approvals, duplicate-ID rejection, valid Malaysia coordinates, outside-boundary rejection and legacy migration. Actual approved records were not modified by tests.
-
-The existing cloud-following loop now ingests unapproved cloud leads into the same review database, retaining source IDs and provenance. Similar-locality/date records are flagged as possible overlaps without automatic occurrence merging. Remote review requires a configured reviewer credential; local default review is loopback-only. Actual cloud-to-local ingestion awaits a configured running follower; isolated ingestion passed.
-
-Read-only incident matching finds the national cell and latest eligible pre-occurrence research assessment, preserving support status, category, accepted margin, model/date and an Explorer link. It conservatively compares completion time against the start of the occurrence day in Malaysia time. An isolated check matched an existing supported cell to November 24 and correctly labelled a November 25 incident retrospective/availability-unknown because the assessment was generated on November 30. No score, frozen sample or model is changed by incident approval.
-
-### Changed files, cleanup and remaining restrictions
-
-Implementation edits in this continuation:
-
-- `.github/workflows/environment-refresh.yml`
-- `notebooks/02_Environmental_Feature_Engineering.ipynb`, `03_Background_Sampling.ipynb`, `04_Model_Training.ipynb`, `05_Model_Export_and_Susceptibility_Inference.ipynb`
-- `app/backend/temporal_national.py`, `validate_modis_replacement.py`, `national_api.py`, `cloud_publication.py`, `export_daily_map.py`, `incident_updates.py`, `test_incident_updates.py`
-- `app/backend/test_temporal_national.py` — minimal new regression file needed for the previously untested staging/timestamp/annual-reuse branches
-- `app/frontend/src/hooks/useNationalAssessment.ts`, `src/pages/Explorer.tsx`, `src/components/CloudRefresh.tsx`
-- `app/deploy/collector/schema.sql`, `src/artifacts.js`, `src/schedule.js`, `test/schedule.test.js`, and `app/deploy/CLOUD_REFRESH.md`
-- `outputs/model_evaluation/modis_replacement_candidate/development_support.json` — minimal frozen development-only cloud dependency
-- This existing audit; genuine new dated assessment directory and structured `app/backend/temporal_data/refresh.json`.
-
-The running application's normal environmental refresh also updated existing observation/source-availability and Dynamic World cache files. Pre-existing uncommitted work was preserved. No commit, push or deployment was performed.
-
-Removed obsolete behaviour: Notebook 05's static-pilot publish calls were replaced by read-only national temporal verification; Notebook 03's final temporal handover no longer reuses stale integrated OSM values; failed tile batches no longer replace a complete map; approved inventory no longer depends on the current collection snapshot; CloudRefresh no longer owns a duplicate polling timer.
-
-Deleted the task-only `.notebook_update.py` (9,917 bytes), generated `app/backend/__pycache__` (298,100 bytes), and the failed-test-only `C:\Users\User\AppData\Local\Temp\tmpa98azq5_` directory (20,480 bytes), recovering **328,497 bytes** at cleanup. Python caches can regenerate during subsequent runtime checks. Temporary inference fixtures and private-restore staging were managed by temporary directories and removed. Required original datasets, OSM sidecar, frozen partitions, candidate, active models, historical assessments and scientific comparison evidence remain.
-
-No dependency-uncertain research artifact was deleted. Exact candidates for a separate deletion review are `app/backend/dynamic_world_sensitivity.py`, `landcover_harmonisation.py`, `modis_landcover_feasibility.mjs`, `prepare_modis_replacement_points.mjs`, `outputs/dynamic_world_sensitivity/` and `outputs/landcover_harmonisation/`. These pre-existing experiments may still underpin retained audits; deleting them automatically would exceed the verified-disposable scope.
-
-Final held-out evaluation still requires explicit authorisation. The publication gate remains failed. Active-model promotion and operational publication remain disabled. New research generation is demonstrated locally; private hosted execution and real browser acceptance remain the principal external verification requirements.
+| algorithm | outer_fold | roc_auc | pr_auc | accuracy | precision | recall | f1 | balanced_accuracy | train_roc_auc | train_validation_auc_gap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| LinearSVM | 1 | 0.786664 | 0.596864 | 0.680653 | 0.512931 | 0.832168 | 0.634667 | 0.718531 | 0.891684 | 0.105019 |
+| LinearSVM | 2 | 0.874688 | 0.764081 | 0.815851 | 0.710526 | 0.755245 | 0.732203 | 0.800699 | 0.823252 | -0.051436 |
+| LinearSVM | 3 | 0.726930 | 0.536927 | 0.662005 | 0.494949 | 0.685315 | 0.574780 | 0.667832 | 0.916629 | 0.189698 |
+| LogisticRegression | 1 | 0.795638 | 0.611448 | 0.694639 | 0.525862 | 0.853147 | 0.650667 | 0.734266 | 0.893701 | 0.098063 |
+| LogisticRegression | 2 | 0.867255 | 0.755339 | 0.808858 | 0.687117 | 0.783217 | 0.732026 | 0.802448 | 0.807393 | -0.059862 |
+| LogisticRegression | 3 | 0.707418 | 0.514651 | 0.657343 | 0.489899 | 0.678322 | 0.568915 | 0.662587 | 0.914800 | 0.207381 |
+| LightGBM | 1 | 0.775368 | 0.593415 | 0.689977 | 0.526042 | 0.706294 | 0.602985 | 0.694056 | 0.989647 | 0.214279 |
+| LightGBM | 2 | 0.671500 | 0.624098 | 0.652681 | 0.480000 | 0.503497 | 0.491468 | 0.615385 | 0.973580 | 0.302080 |
+| LightGBM | 3 | 0.756003 | 0.606949 | 0.724942 | 0.581699 | 0.622378 | 0.601351 | 0.699301 | 0.998476 | 0.242473 |
+| XGBoost | 1 | 0.766712 | 0.593069 | 0.699301 | 0.536458 | 0.720280 | 0.614925 | 0.704545 | 0.993141 | 0.226428 |
+| XGBoost | 2 | 0.642159 | 0.581105 | 0.601399 | 0.416667 | 0.489510 | 0.450161 | 0.573427 | 0.937168 | 0.295009 |
+| XGBoost | 3 | 0.740379 | 0.557881 | 0.687646 | 0.527273 | 0.608392 | 0.564935 | 0.667832 | 0.983692 | 0.243313 |
+| RandomForest | 1 | 0.761626 | 0.564612 | 0.696970 | 0.545455 | 0.545455 | 0.545455 | 0.659091 | 0.990773 | 0.229146 |
+| RandomForest | 2 | 0.611057 | 0.483308 | 0.668998 | 0.503817 | 0.461538 | 0.481752 | 0.617133 | 0.977411 | 0.366354 |
+| RandomForest | 3 | 0.712920 | 0.575516 | 0.703963 | 0.572727 | 0.440559 | 0.498024 | 0.638112 | 0.987864 | 0.274944 |
+
+### Selection and historical comparison
+
+Linear SVM remains the preferred frozen research model: it ranks first by mean ROC-AUC and AP and has a substantially smaller mean training-validation AUC gap than the tree ensembles. Its ROC-AUC advantage over LR is 0.005991 and AP advantage 0.005478. LR has slightly higher accuracy, recall, F1 and balanced accuracy. Three folds do not establish statistical superiority, and SVM does not dominate all metrics. LightGBM has lower ROC-AUC variability but lower mean discrimination. No model is promoted automatically.
+
+| algorithm | roc_auc_mean_26 | pr_auc_mean_26 | roc_auc_mean_historical27 | pr_auc_mean_historical27 | roc_auc_delta |
+| --- | --- | --- | --- | --- | --- |
+| LinearSVM | 0.796094 | 0.632624 | 0.782206 | 0.614516 | 0.013888 |
+| LogisticRegression | 0.790104 | 0.627146 | 0.777454 | 0.611572 | 0.012649 |
+| LightGBM | 0.734290 | 0.608154 | 0.722195 | 0.585946 | 0.012095 |
+| XGBoost | 0.716416 | 0.577352 | 0.708657 | 0.549981 | 0.007759 |
+| RandomForest | 0.695201 | 0.541146 | 0.685771 | 0.504976 | 0.009430 |
+
+The historical comparator used 27 temporal predictors, categorical land cover, superseded OSM distances, and prior nested selection. The corrected comparison removes land cover, replaces OSM distances and reuses fold-selected configurations without re-tuning. Historical SVM fold 2 used C=0.03; corrected SVM uses C=1.0 throughout. These are methodological differences, not a controlled one-variable ablation. Static historical nested results are displayed separately and cannot establish a paired static-versus-temporal feature effect.
+
+### Unchanged static results
+
+| algorithm | roc_auc_mean | roc_auc_sd | pr_auc_mean | accuracy_mean | precision_mean | recall_mean | f1_mean | balanced_accuracy_mean |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| LogisticRegression | 0.776603 | 0.064106 | 0.618409 | 0.698803 | 0.533862 | 0.729066 | 0.611821 | 0.706369 |
+| RandomForest | 0.675404 | 0.104386 | 0.512950 | 0.690285 | 0.527924 | 0.497056 | 0.497108 | 0.641978 |
+| XGBoost | 0.713693 | 0.066309 | 0.541314 | 0.679510 | 0.510222 | 0.554558 | 0.527829 | 0.648272 |
+| LinearSVM | 0.790056 | 0.056284 | 0.642515 | 0.701123 | 0.537954 | 0.742875 | 0.619580 | 0.711561 |
+| LightGBM | 0.710220 | 0.057270 | 0.534278 | 0.665050 | 0.491673 | 0.570524 | 0.520031 | 0.641419 |
+
+All static fold columns and summary values were checked against the original archived data (numerical tolerance 1e-14 for CSV float round-trip). Original CSV bytes are preserved in the archive. No static fitting or preprocessing change occurred.
+
+
+## Actual disposable cleanup
+
+- C:\landslide_fyp\.consolidate_notebooks.py: 12558 bytes removed.
+- C:\landslide_fyp\.execute_consolidation.py: 1014 bytes removed.
+- C:\landslide_fyp\.consolidation_state.json: 3915 bytes removed.
+- C:\landslide_fyp\.cloud_overlay_check.json: 5178 bytes removed.
+- C:\landslide_fyp\app\backend\__pycache__: 387033 bytes removed.
+
+Total recovered: 409698 bytes. Python caches may regenerate during normal application use.

@@ -1,6 +1,7 @@
 """Read saved cross-validation metrics for the selected research model."""
 
 import csv
+import json
 from math import isfinite
 from pathlib import Path
 
@@ -35,3 +36,25 @@ def read_model_evaluation():
     except (OSError, UnicodeError, csv.Error, KeyError, TypeError, ValueError):
         # Historical inventory remains usable if the evaluation summary is unavailable.
         return None
+
+
+def read_model_comparison():
+    try:
+        rows=[]
+        for row in csv.DictReader((SUMMARY.parent/'02_final_algorithm_comparison.csv').read_text().splitlines()):
+            rows.append({'branch':row['branch'],'algorithm':row['algorithm'],'folds':int(row['folds']),
+                **{name:float(row[column]) for name,column in METRICS.items()},
+                'rocAucSd':float(row['roc_auc_sd']),'accuracy':float(row['accuracy_mean']),
+                'balancedAccuracy':float(row['balanced_accuracy_mean'])})
+        if len(rows)!=10:raise ValueError('Incomplete comparison')
+        return rows
+    except (OSError,ValueError,KeyError):return None
+
+
+def academic_status():
+    path=SUMMARY.parent/'academic_heldout_evaluation.json'
+    if not path.exists():return {'status':'Pending explicit one-time academic evaluation authorization; operational publication remains blocked.'}
+    # Reuse the evaluation loader's provenance checks; never trigger scoring here.
+    from validate_modis_replacement import academic_evaluation
+    try:return academic_evaluation()
+    except (OSError,ValueError,AssertionError):return {'status':'Saved academic evaluation failed provenance verification.'}

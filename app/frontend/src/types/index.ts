@@ -90,6 +90,8 @@ export interface DashboardPayload {
     recall: number;
     f1: number;
   }[] | null;
+  modelComparison?: {branch:string;algorithm:string;folds:number;rocAuc:number;rocAucSd:number;prAuc:number;accuracy:number;precision:number;recall:number;f1:number;balancedAccuracy:number}[] | null;
+  academicEvaluation?: {status:string;full_scorable?:Record<string,unknown>;supported_subset?:Record<string,unknown>};
 }
 export interface PilotCell {
   cellId: string;

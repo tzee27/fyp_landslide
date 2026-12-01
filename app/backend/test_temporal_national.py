@@ -13,6 +13,38 @@ from validate_modis_replacement import verify
 
 
 class TemporalTests(unittest.TestCase):
+    def test_tile_provenance_cache_invalidates_changed_files(self):
+        import hashlib
+        import os
+        from national_api import verified_research_tile
+        with TemporaryDirectory() as tmp:
+            grid, tile = Path(tmp)/'grid.json', Path(tmp)/'tile.json'
+            grid.write_bytes(b'grid')
+            metadata = {'assessmentDate': '2026-11-24', 'modelSha256': 'frozen',
+                        'gridSha256': hashlib.sha256(grid.read_bytes()).hexdigest()}
+            tile.write_text(json.dumps({'assessment': metadata}))
+            def check():
+                ts, gs = tile.stat(), grid.stat()
+                return verified_research_tile(str(tile), ts.st_mtime_ns, ts.st_size,
+                    str(grid), gs.st_mtime_ns, gs.st_size, '2026-11-24', 'frozen')
+            verified_research_tile.cache_clear()
+            self.assertTrue(check())
+            self.assertTrue(check())
+            self.assertEqual(verified_research_tile.cache_info().hits, 1)
+            previous = grid.stat().st_mtime_ns
+            grid.write_bytes(b'evil')
+            os.utime(grid, ns=(previous + 1000000, previous + 1000000))
+            with self.assertRaises(ValueError):
+                check()
+            grid.write_bytes(b'grid')
+            metadata['modelSha256'] = 'wrong!'
+            previous = tile.stat().st_mtime_ns
+            tile.write_text(json.dumps({'assessment': metadata}))
+            os.utime(tile, ns=(previous + 1000000, previous + 1000000))
+            with self.assertRaises(ValueError):
+                check()
+            verified_research_tile.cache_clear()
+
     def test_optional_cover_failure_restores_previous_dates(self):
         import cloud_publication as cloud
         with TemporaryDirectory() as tmp, patch.object(cloud.env,'OUTPUT',Path(tmp)/'observations.json'):

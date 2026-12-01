@@ -123,38 +123,44 @@ export default function Methodology() {
             <div className="section-title">
               <div>
                 <span className="eyebrow">RESEARCH CROSS-VALIDATION</span>
-                <h2>Selected Linear SVM</h2>
+                <h2>Five-model development comparison</h2>
               </div>
             </div>
             <p>
-              Full-feature balanced model. These are means across held-out geographic
-              folds using a 5 km training buffer and a decision threshold of 0.0.
-              Location predictions are unavailable.
+              Geographic development validation: unchanged static 19-feature
+              results and corrected temporal 26-feature results with January 2022 OSM distances.
+              Means use three geographic validation folds, a 5 km training buffer and
+              SVM decision threshold 0.0 (other classifiers 0.5). Average precision is step-weighted AP, not trapezoidal
+              precision-recall area. The reserved final held-out set remains unevaluated.
             </p>
-            {data?.modelEvaluation ? (
+            {data?.modelComparison ? (
               <div className="table-scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Branch</th><th scope="col">Folds</th>
-                      <th scope="col">ROC AUC</th><th scope="col">PR AUC</th>
+                      <th scope="col">Branch / model</th><th scope="col">Folds</th>
+                      <th scope="col">ROC AUC &plusmn; SD</th><th scope="col">Average precision</th>
                       <th scope="col">Precision</th><th scope="col">Recall</th>
-                      <th scope="col">F1</th>
+                      <th scope="col">F1</th><th scope="col">Accuracy</th><th scope="col">Balanced accuracy</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.modelEvaluation.map((row) => (
-                      <tr key={row.branch}>
-                        <th scope="row">{row.branch === "static" ? "Static" : "Temporal"}</th>
-                        <td>{row.folds}</td><td>{row.rocAuc.toFixed(3)}</td>
+                    {data.modelComparison.map((row) => (
+                      <tr key={row.branch+row.algorithm}>
+                        <th scope="row">{row.branch === "static" ? "Static 19" : "Temporal 26"} &middot; {row.algorithm}</th>
+                        <td>{row.folds}</td><td>{row.rocAuc.toFixed(3)} &plusmn; {row.rocAucSd.toFixed(3)}</td>
                         <td>{row.prAuc.toFixed(3)}</td><td>{row.precision.toFixed(3)}</td>
-                        <td>{row.recall.toFixed(3)}</td><td>{row.f1.toFixed(3)}</td>
+                        <td>{row.recall.toFixed(3)}</td><td>{row.f1.toFixed(3)}</td><td>{row.accuracy.toFixed(3)}</td><td>{row.balancedAccuracy.toFixed(3)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : <p className="muted">Evaluation summary unavailable.</p>}
+            <p>Linear SVM leads mean ROC-AUC and average precision; Logistic Regression has slightly higher recall, F1 and balanced accuracy. Historical 27-feature results are retained separately.</p>
+            <h3>Independent academic held-out evaluation</h3>
+            <p>{data?.academicEvaluation?.status ?? "Pending authorization"}</p>
+            {data?.academicEvaluation?.full_scorable && <pre>{JSON.stringify({fullScorable:data.academicEvaluation.full_scorable,supportedSubset:data.academicEvaluation.supported_subset},null,2)}</pre>}
           </section>
         )}
         <div className="two-columns">

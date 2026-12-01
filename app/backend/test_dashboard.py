@@ -61,7 +61,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([row["branch"] for row in result], ["static", "temporal"])
         self.assertEqual([row["folds"] for row in result], [3, 3])
         self.assertAlmostEqual(result[0]["rocAuc"], 0.7900556274654488)
-        self.assertAlmostEqual(result[1]["rocAuc"], 0.7822061388494954)
+        self.assertAlmostEqual(result[1]["rocAuc"], 0.7960943485419009)
 
     def test_missing_evaluation_keeps_inventory_available(self):
         with TemporaryDirectory() as directory:

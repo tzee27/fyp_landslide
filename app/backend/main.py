@@ -6,10 +6,12 @@ import csv
 from contextlib import asynccontextmanager, suppress
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from model_evaluation import read_model_evaluation
+from fastapi.responses import Response, JSONResponse
+from model_evaluation import read_model_evaluation, read_model_comparison, academic_status
 from incident_updates import read_updates, router as incident_updates_router
 from national_api import router as national_api_router
 from related_news import refresh_periodically, router as related_news_router
@@ -45,6 +47,45 @@ app.include_router(national_api_router)
 app.include_router(related_news_router)
 app.include_router(environmental_router)
 app.include_router(range_router)
+
+
+@app.get('/api/environmental-maps/{filename}')
+def environmental_map_file(filename: str, v: str | None = None):
+    """Serve current restored public display rasters, independently of frontend builds."""
+    from environmental_analytics import DISPLAY_LOCK
+    with DISPLAY_LOCK:
+        return read_environmental_map_file(filename,v)
+
+
+def read_environmental_map_file(filename, v):
+    folder=Path(__file__).resolve().parents[1]/'frontend/public/data'
+    registry_path=folder/'environmental-map-dates.json'
+    if not registry_path.exists():raise HTTPException(404,'No validated environmental rasters')
+    registry=json.loads(registry_path.read_text())
+    if filename=='environmental-map-dates.json':
+        # Add content versions for older validated releases without rewriting their evidence.
+        for factor,days in registry.items():
+            for day,meta in days.items():
+                paths={part:folder/f'{factor}-{day}-{part}.png' for part in ('west','east')}
+                if not all(p.exists() for p in paths.values()):raise HTTPException(503,'Incomplete raster release')
+                hashes={part:hashlib.sha256(p.read_bytes()).hexdigest() for part,p in paths.items()}
+                if meta.get('imageSha256',hashes)!=hashes:raise HTTPException(503,'Raster release is being synchronized')
+                meta['version']=hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()
+        return JSONResponse(registry,headers={'Cache-Control':'no-store'})
+    match=re.fullmatch(r'(rainfall|moisture|runoff)-(\d{4}-\d{2}-\d{2})-(west|east)\.png',filename)
+    if not match:raise HTTPException(404,'Not a public environmental artifact')
+    factor,day,part=match.groups()
+    if day not in registry.get(factor,{}):raise HTTPException(404,'Unpublished raster date')
+    path=folder/filename
+    if not path.exists():raise HTTPException(404,'Missing raster')
+    meta=registry[factor][day]
+    if meta.get('imageSha256',{}).get(part) not in (None,hashlib.sha256(path.read_bytes()).hexdigest()):
+        raise HTTPException(503,'Raster release is being synchronized')
+    if v:
+        hashes={part:hashlib.sha256((folder/f'{factor}-{day}-{part}.png').read_bytes()).hexdigest() for part in ('west','east')}
+        version=hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()
+        if v!=version:raise HTTPException(409,'Raster version changed')
+    return Response(path.read_bytes(),media_type='image/png',headers={'Cache-Control':'public, max-age=31536000, immutable' if v else 'no-cache'})
 INVENTORY = (
     Path(__file__).resolve().parents[2]
     / "data/processed/inventory/event_candidates.csv"
@@ -171,6 +212,8 @@ def dashboard():
         "pilotGridCellCount": pilot_cells,
         "pilotFeatureCoverage": pilot_feature_coverage(pilot_cells),
         "modelEvaluation": read_model_evaluation(),
+        "modelComparison": read_model_comparison(),
+        "academicEvaluation": academic_status(),
         "sources": [
             {
                 "name": "Curated landslide inventory",
