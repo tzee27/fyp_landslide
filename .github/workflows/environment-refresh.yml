@@ -34,6 +34,7 @@ jobs:
             /app/backend/requirements*.txt
             /data/dashboard/environmental/gaul-2015-states.geojson
             /data/raw/references/boundary/mys_admin0.geojson
+            /data/processed/inventory/event_candidates.csv
       - name: Verify national and state boundary inputs
         run: |
           python - <<'PY'
@@ -52,6 +53,7 @@ jobs:
       - run: pip install -r app/backend/requirements.txt -r app/backend/requirements-pilot.txt
       - run: python app/backend/cloud_publication.py
       - name: Restore restricted frozen research inputs and completed history
+        id: research_restore
         if: vars.ENABLE_RESEARCH_REFRESH == 'true'
         env:
           RESEARCH_TOKEN: ${{ secrets.RESEARCH_TOKEN }}
@@ -60,6 +62,12 @@ jobs:
         run: |
           pip install -r app/backend/requirements-model.txt
           python app/backend/cloud_publication.py --research-restore
+      - name: Collect recent incidents and resume eligible enrichment
+        if: vars.ENABLE_RESEARCH_REFRESH == 'true' && vars.ENABLE_INCIDENT_REFRESH == 'true'
+        continue-on-error: true
+        run: |
+          python app/backend/collect_landslides.py --batch-size 80 --discovery-limit 30
+          python app/backend/incident_updates.py --enrich --limit 5
       - name: Generate latest compatible research assessment
         if: vars.ENABLE_RESEARCH_REFRESH == 'true'
         env:
@@ -70,7 +78,7 @@ jobs:
           python app/backend/validate_modis_replacement.py
           python app/backend/temporal_national.py --latest --ee-project "$EARTH_ENGINE_PROJECT" --candidate-artifact outputs/model_evaluation/modis_replacement_candidate/temporal_linear_svm_candidate.joblib
       - name: Preserve restricted completed research history
-        if: vars.ENABLE_RESEARCH_REFRESH == 'true'
+        if: always() && steps.research_restore.outcome == 'success'
         env:
           RESEARCH_TOKEN: ${{ secrets.RESEARCH_TOKEN }}
           LANDSLIDE_SUPPORT_REFERENCE: outputs/model_evaluation/modis_replacement_candidate/development_support.json

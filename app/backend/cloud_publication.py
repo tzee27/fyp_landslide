@@ -185,6 +185,8 @@ def research_paths():
     """Minimal bootstrap and complete dated history; no held-out predictor tables."""
     from temporal_national import ROOT, STATIC_ROOT, TEMPORAL_ROOT
     from validate_modis_replacement import OUT
+    from incident_updates import export_private_incidents
+    yield export_private_incidents()
     for name in ('metadata.json','temporal_linear_svm_candidate.joblib','development_support.json'):
         yield OUT/name
     if (TEMPORAL_ROOT/'refresh.json').exists():
@@ -199,6 +201,7 @@ def research_paths():
 def research_path(key):
     from temporal_national import ROOT
     pattern = (r'outputs/model_evaluation/modis_replacement_candidate/(?:metadata\.json|temporal_linear_svm_candidate\.joblib|development_support\.json)'
+        r'|app/backend/collector_data/incident_state\.json'
         r'|app/backend/national_data/2023-01-01-10000/(?:coverage\.json|\d+_\d+/(?:static_features\.csv|static_grid\.geojson))'
         r'|app/backend/temporal_data/refresh\.json'
         r'|app/backend/temporal_data/\d{4}-\d{2}-\d{2}-10000/(?:coverage\.json|temporal_features\.csv|\d+_\d+/temporal_assessment\.geojson)')
@@ -234,6 +237,10 @@ def restore_research():
         for key in release['manifest']:
             if key.startswith('app/backend/temporal_data/'): continue
             source=stage/key; target=research_path(key)
+            if key=='app/backend/collector_data/incident_state.json':
+                from incident_updates import merge_private_incidents
+                merge_private_incidents(json.loads(source.read_text(encoding='utf-8')))
+                continue
             if target.exists() and target.read_bytes()!=source.read_bytes():
                 raise ValueError('Local frozen research input differs from private state: '+key)
             target.parent.mkdir(parents=True,exist_ok=True)

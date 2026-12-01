@@ -32,10 +32,10 @@ export async function inspectLocation(
   return { coordinates, score: null, category: null, timestamp: null, demo: isDemo };
 }
 
-export async function approveIncident(id: string, fields: Record<string, unknown>) {
-  const response = await fetch(apiBase + "/api/incident-updates/" + encodeURIComponent(id) + "/review", {
+export async function approveIncident(id: string, fields: Record<string, unknown>, action="review", token="") {
+  const response = await fetch(apiBase + "/api/incident-updates/" + encodeURIComponent(id) + "/"+action, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(token ? {Authorization:"Bearer "+token} : {}) },
     body: JSON.stringify(fields),
   });
   if (!response.ok) {

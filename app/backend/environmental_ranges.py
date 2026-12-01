@@ -233,8 +233,14 @@ def reference_summary(factor:str,region:str):
     """Distributions of measured reference points, each counted once."""
     import math
     from shapely.geometry import shape, Point
-    fields={"elevation":"elevation_m","slope":"slope_deg","curvature":"profile_curvature_m_inv","wetness":"topographic_wetness_index"}
-    if factor not in {*fields,"soil"}: raise HTTPException(422,"Unknown reference variable.")
+    fields={"elevation":"elevation_m","slope":"slope_deg","curvature":"profile_curvature_m_inv",
+            "plan_curvature":"plan_curvature_m_inv","wetness":"topographic_wetness_index",
+            "hand":"merit_hand_m","upstream":"merit_upstream_area_km2",
+            "clay":"soil_clay_surface","sand":"soil_sand_surface","silt":"soil_silt_surface",
+            "density":"soil_bdod_surface","road":"road_distance_m","waterway":"waterway_distance_m",
+            "ndvi":"ndvi_pre_event","ndvi_change":"ndvi_change_2y","forest_loss":"forest_loss_5y_250m_pct",
+            "landcover":"landcover_pre_event_class",'geology':'geological_display_unit','fault':'fault_display_distance_m'}
+    if factor not in {*fields,"soil","aspect"}: raise HTTPException(422,"Unknown reference variable.")
     boundary=None
     if region!="Whole Malaysia":
         states=json.loads((env.REFERENCE_DIR/"gaul-2015-states.geojson").read_text())
@@ -243,18 +249,56 @@ def reference_summary(factor:str,region:str):
         boundary=shape(state["geometry"])
     exported=env.reference_map()
     props=[f["properties"] for f in exported["features"] if boundary is None or boundary.covers(Point(f["geometry"]["coordinates"]))]
+    slow=factor in {'soil','clay','sand','silt','density','road','waterway','ndvi','ndvi_change','forest_loss','landcover'}
+    group=('geology' if factor in {'geology','fault'} else 'soil' if factor in {'soil','clay','sand','silt','density'} else 'network' if factor in {'road','waterway'}
+           else 'landcover' if factor=='landcover' else 'vegetation' if factor in {'ndvi','ndvi_change','forest_loss'} else 'terrain')
+    meta={'date':exported['referenceDate'],'total':len(props), 'category':'Slowly changing reference' if slow else 'Static reference',
+          'source':exported.get('sources',{}).get(group, 'See reference sample provenance'),
+          'processedAt':exported.get('processedAt'), 'sampling':'Unweighted point samples on a 10 km grid; not area coverage',
+          'nativeResolution':{'terrain':'SRTM 30 m / MERIT 90 m; derivatives use 5 x 5 UTM windows',
+            'soil':'250 m surface samples','network':'Vector nearest-line distance in EPSG:3857',
+            'landcover':'30 m categorical samples','vegetation':'30 m NDVI; 250 m radius forest-loss area ratio',
+            'geology':'Source vector scale not recorded; simplified display polygons/lines. EPSG:3857 fault distance is approximate display context only.'}[group],
+          'referencePeriod':{'terrain':'SRTM February 2000 / MERIT v1.0.1','soil':'OpenLandMap v02 surface b0',
+            'network':'January 2022 frozen model reference','landcover':'2022',
+            'vegetation':'NDVI 2022 versus 2020; forest loss 2018-2022','geology':'Reference year unavailable; existing JMG display export'}[group]}
+    def result(values, chart, stats=None):
+        return {**meta,'n':len(values),'missing':len(props)-len(values),'coverage':len(values)/len(props) if props else None,
+                'chart':chart,'statistics':stats}
     if factor=="soil":
         names=["clay","silt","sand"]
         triples=[[p.get("soil_"+n+"_surface") for n in names] for p in props]
         valid=[t for t in triples if all(isinstance(x,(float,int)) and math.isfinite(x) for x in t) and abs(sum(t)-100)<1]
-        return {"n":len(valid),"chart":[{n:mean(x[i] for x in valid) for i,n in enumerate(names)}] if valid else [],"date":exported["referenceDate"]}
+        return result(valid,[{n:mean(x[i] for x in valid) for i,n in enumerate(names)}] if valid else [])
+    if factor=='aspect':
+        values=[math.degrees(math.atan2(p['aspect_sin'],p['aspect_cos']))%360 for p in props
+                if all(isinstance(p.get(n),(int,float)) and math.isfinite(p[n]) for n in ('aspect_sin','aspect_cos'))
+                and p.get('slope_deg',0)>=0.5]
+        labels=['N','NE','E','SE','S','SW','W','NW']; counts=[0]*8
+        for v in values: counts[int((v+22.5)%360//45)]+=1
+        return result(values,[{'label':n,'count':c} for n,c in zip(labels,counts)])
+    if factor=='geology':
+        from collections import Counter
+        values=[p[fields[factor]] for p in props if p.get(fields[factor])]
+        return result(values,[{'label':k,'count':v} for k,v in sorted(Counter(values).items())])
     values=[p[fields[factor]] for p in props if isinstance(p.get(fields[factor]),(int,float)) and math.isfinite(p[fields[factor]])]
-    if not values: return {"n":0,"chart":[],"date":exported["referenceDate"]}
+    if not values: return result([],[])
+    if factor=='landcover':
+        from collections import Counter
+        return result(values,[{'label':str(int(k)),'count':v} for k,v in sorted(Counter(values).items())])
+    import numpy as np
+    stats=dict(zip(['min','p05','p25','median','p75','p95','max'],map(float,np.percentile(values,[0,5,25,50,75,95,100]))))
+    stats['mean']=mean(values)
     lo,hi=min(values),max(values)
+    if factor in {'upstream','road','waterway','fault'} and lo>=0 and hi>lo:
+        edges=np.expm1(np.linspace(np.log1p(lo),np.log1p(hi),11));edges[0]=lo;edges[-1]=hi
+        counts,_=np.histogram(values,bins=edges)
+        meta['sampling']+='; counts use log-spaced display intervals; values and model inputs are unchanged'
+        return result(values,[{'label':f'{edges[i]:.3g}–{edges[i+1]:.3g}','count':int(n)} for i,n in enumerate(counts)],stats)
     width=(hi-lo)/10 if hi>lo else 1
     counts=[0]*(10 if hi>lo else 1)
     for v in values: counts[min(len(counts)-1,int((v-lo)/width))]+=1
-    return {"n":len(values),"chart":[{"label":f"{lo+i*width:.3g}–{lo+(i+1)*width:.3g}","count":n} for i,n in enumerate(counts)],"date":exported["referenceDate"]}
+    return result(values,[{"label":f"{lo+i*width:.3g}–{lo+(i+1)*width:.3g}","count":n} for i,n in enumerate(counts)],stats)
 
 @router.get("/cover-preview/{product}/{year}/{kind}")
 def preview_cover(product:str,year:int,kind:str,region:str="Whole Malaysia"):

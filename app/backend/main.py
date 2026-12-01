@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response, JSONResponse
 from model_evaluation import read_model_evaluation, read_model_comparison, academic_status
-from incident_updates import read_updates, router as incident_updates_router
+from incident_updates import read_updates, router as incident_updates_router, enrichment_schedule, collection_snapshot
 from national_api import router as national_api_router
 from related_news import refresh_periodically, router as related_news_router
 from environmental_ranges import router as range_router, schedule, cover_schedule
@@ -27,9 +27,13 @@ async def lifespan(app):
     else:
         cover_task = asyncio.create_task(cover_schedule())
     environmental_task = asyncio.create_task(schedule())
+    enrichment_task = asyncio.create_task(enrichment_schedule())
     try:
         yield
     finally:
+        enrichment_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await enrichment_task
         cover_task.cancel()
         with suppress(asyncio.CancelledError):
             await cover_task
@@ -207,6 +211,14 @@ def dashboard():
     pilot_cells = pilot_cell_count()
     return {
         "incidents": incidents + new_inventory,
+        "collectionSummary": {**collection_snapshot().get('counts',{}),
+            'historicalCandidates':len(incidents),'pendingReview':len(pending_updates),
+            'approvedIncidents':len(new_inventory),
+            'backfill':collection_snapshot().get('backfill'),
+            'lastSuccessfulRefresh':collection_snapshot().get('last_successful_refresh'),
+            'range':collection_snapshot().get('collection_range'),
+            'completeEnrichment':sum(r.get('enrichment',{}).get('status')=='complete' for r in new_inventory),
+            'partialOrFailedEnrichment':sum(r.get('enrichment',{}).get('status') in {'partial','failed','source unavailable'} for r in new_inventory)},
         "pendingUpdates": pending_updates,
         "collectionUpdatedAt": collection_updated_at,
         "pilotGridCellCount": pilot_cells,

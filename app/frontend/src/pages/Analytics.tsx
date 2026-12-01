@@ -14,6 +14,20 @@ const dynamic={
 };
 type Factor=keyof typeof dynamic;
 const references:Record<string,[string,string,string]>={
+  geology:["Geological map-unit types","type","Broad lithodemic/lithostratigraphic map-unit types, not detailed rock classes. Ambiguous overlaps remain missing."],
+  fault:["Fault proximity (display)","m","Approximate distance to simplified JMG display lines; not a frozen model input or a complete national fault inventory."],
+  aspect:["Aspect directions","compass sector","Eight orientation sectors; flat slopes below 0.5 degrees are excluded."],
+  plan_curvature:["Plan curvature","1/m","Curvature across the slope describes convergence and divergence."],
+  hand:["MERIT HAND","m","Height above the nearest drainage."],
+  upstream:["Upstream drainage area","km2","MERIT upstream contributing area; original values are preserved."],
+  clay:["Surface clay","%","Measured clay fraction."],sand:["Surface sand","%","Measured sand fraction."],silt:["Surface silt","%","Measured silt fraction."],
+  density:["Surface bulk density","g/cm3","Soil bulk density."],
+  road:["Road distance","m","Pinned January 2022 nearest-line distance; not current road conditions."],
+  waterway:["Waterway distance","m","Pinned January 2022 nearest-line distance."],
+  ndvi:["Reference NDVI","index","Annual pre-reference vegetation composite."],
+  ndvi_change:["Two-year NDVI change","index","Difference between eligible annual composites."],
+  forest_loss:["Five-year forest loss","%","Loss relative to baseline forest area in a 250 m radius."],
+  landcover:["Land-cover composition","class code","GLC_FCS30D category counts at sampled points; excluded from the corrected temporal model."],
   elevation:["Elevation","m","SRTM elevation describes the terrain height at sampled locations."],
   slope:["Slope","°","Slope steepness influences the downslope component of gravity."],
   curvature:["Profile curvature","m⁻¹","Profile curvature describes how slope steepness changes downhill."],
@@ -152,12 +166,14 @@ function WeatherView({factor,series,region,catalog}:{factor:Factor;series:string
 }
 
 function ReferenceView({factor,region}:{factor:string;region:string}){
-  const [result,setResult]=useState<{chart:Record<string,number|string>[];date:string;n:number}>(),[error,setError]=useState("");
+  const [result,setResult]=useState<{chart:Record<string,number|string>[];date:string;n:number;missing:number;total:number;coverage:number|null;category:string;source:string;referencePeriod:string;processedAt:string|null;nativeResolution:string;sampling:string;statistics:Record<string,number>|null}>(),[error,setError]=useState("");
   const [name,unit,meaning]=references[factor];
   useEffect(()=>{const c=new AbortController();apiGet<NonNullable<typeof result>>(root+"/reference-summary?"+new URLSearchParams({factor,region}),c.signal).then(setResult).catch(e=>{if(!c.signal.aborted)setError(e.message)});return ()=>c.abort()},[factor,region]);
   if(!result)return <p role="status">{error||"Loading reference samples…"}</p>;
-  return <div className="analysis-layout"><section><h2>{name} in {region}</h2><p>Static reference · {result.date} · {unit}</p>
+  return <div className="analysis-layout"><section><h2>{name} in {region}</h2><p>{result.category} · {result.referencePeriod} · {unit}</p>
     {result.n?<ResponsiveContainer width="100%" height={320}><ComposedChart data={result.chart}><CartesianGrid vertical={false}/><XAxis dataKey="label" hide={factor==="soil"} minTickGap={24}/><YAxis/><Tooltip/>
     {factor==="soil"?["clay","silt","sand"].map((s,i)=><Bar key={s} dataKey={s} stackId="soil" fill={["#985f45","#749377","#d7b56e"][i]}/>):<Bar dataKey="count" name="Sample count" fill="#b28058"/>}</ComposedChart></ResponsiveContainer>:<p>No measured samples in this geography.</p>}</section>
-    <aside><h2>Reading This View</h2><h3>Environmental interpretation</h3><p>{meaning}</p><h3>Calculation</h3><p>{factor==="soil"?"Mean percentage of each texture fraction across complete samples.":"Number of measured samples in each value interval."}</p><h3>Summary</h3><p>{result.n.toLocaleString()} eligible reference locations.</p><h3>Data quality</h3><p>{factor==="soil"?"OpenLandMap":factor==="wetness"?"MERIT Hydro":"SRTM"} · January 2023 assessment grid. The distribution represents sampled locations.</p></aside></div>;
+    <aside><h2>Reading This View</h2><h3>Environmental interpretation</h3><p>{meaning}</p><h3>Sampling</h3><p>{result.sampling}</p><h3>Summary</h3><p>{result.n.toLocaleString()} valid / {result.total.toLocaleString()} points; {result.missing} missing or ineligible. Sample completeness: {result.coverage===null?"Unavailable":(result.coverage*100).toFixed(1)+"%"}.</p>
+    {result.statistics&&<dl className="details-list">{Object.entries(result.statistics).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value.toLocaleString(undefined,{maximumSignificantDigits:5})}</dd></div>)}</dl>}
+    <h3>Data quality</h3><p>{result.source}</p><p>{result.nativeResolution}</p><p>Reference assessment: {result.date}. Last successful sample export: {result.processedAt||"Not recorded"}.</p><p>Geological units and fault proximity are supplementary display context, with incomplete source-date and scale metadata.</p></aside></div>;
 }

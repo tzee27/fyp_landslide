@@ -24,6 +24,13 @@ export interface Incident {
   evidence: Evidence[];
   demo: boolean;
   reviewNotes?: string;
+  approvedAt?: string;
+  evidenceStatus?: string;
+  historicalDuplicateCandidates?: {id:string;reason:string}[];
+  datePrecision?: string;
+  coordinatePrecision?: string;
+  uncertaintyMetres?: number|null;
+  enrichment?: {status:string;compatibility?:string;completeness?:number;missingFeatures?:string[];outOfRangeFeatures?:string[];observationEndExclusive?:string;extractedAt?:string;features?:Record<string,{value:number|null;unit:string;source:string;sourceVersion:string;availability:string;window:Record<string,string>}>;lastError?:string;sampling?:string};
   sourceImage?: { url: string; credit: string; articleUrl: string };
   verificationStatus?: "VERIFIED" | "PARTIALLY_VERIFIED" | "PENDING_REVIEW";
   inventory?: {
@@ -78,6 +85,7 @@ export interface DashboardPayload {
   incidents: Incident[];
   pendingUpdates?: Incident[];
   collectionUpdatedAt?: string | null;
+  collectionSummary?: {historicalCandidates:number;pendingReview:number;approvedIncidents:number;storedArticles?:number;retainedArticles?:number;distinctCandidates?:number;foreignExcluded?:number;queuedUrls?:number;completeEnrichment:number;partialOrFailedEnrichment:number;lastSuccessfulRefresh?:string;range?:{start:string;end:string};backfill?:{attemptedSearches:number;plannedSearches:number;failedSearches:string[];unprocessedSearches:string[];limitations:string[]}};
   pilotGridCellCount?: number | null;
   pilotFeatureCoverage?: { completeCells: number } | null;
   sources: SourceFreshness[];

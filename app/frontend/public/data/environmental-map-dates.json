@@ -35,6 +35,34 @@
         "#dcebef",
         "#255793"
       ]
+    },
+    "2026-11-29": {
+      "source": "NASA/GPM_L3/IMERG_V07",
+      "status": [
+        "provisional"
+      ],
+      "unit": "mm",
+      "maximum": 100,
+      "colors": [
+        "#dcebef",
+        "#255793"
+      ],
+      "sourceFingerprint": "d1e66fa0724d10408522ee22a88fc972097016217e6f820948cb1098ab4dc2c9",
+      "imageSha256": {
+        "west": "e666f4bd1ab1d1fb8bf1bf15bf5e4a3db8691dc482fa20fbcb8d9441ac9d6f4c",
+        "east": "a5120a5109449754ad4b5a247662edb9734e235eaa0ff820b397b9251dc3e9f7"
+      },
+      "version": "10252953e75f5a6650b39904d72859b63b7504975cfaf7481aacf21896ae6d0c",
+      "observationDate": "2026-11-29",
+      "windowStart": "2026-11-29T00:00:00Z",
+      "windowEndExclusive": "2026-11-30T00:00:00Z",
+      "generatedAt": "2026-12-01T06:03:12.436154+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-11-29",
+        "version": "10252953e75f5a6650b39904d72859b63b7504975cfaf7481aacf21896ae6d0c",
+        "attemptedAt": "2026-12-01T12:02:31.575464+00:00"
+      }
     }
   },
   "moisture": {
@@ -76,7 +104,23 @@
       "colors": [
         "#efdbc1",
         "#34736a"
-      ]
+      ],
+      "sourceFingerprint": "4417897e9fd4a5c28c4f8f9de7607ba78497fc19fd3afad985ab14f8e810718d",
+      "imageSha256": {
+        "west": "116efc08a8bf9a50cbde4bac8c4920358b6eaea36d88df8a74db9ad2b90cfa27",
+        "east": "0dd97075bea36b5419036b59357f858e0a21a668a2b3664c44f1d9f1a9e5d881"
+      },
+      "version": "e39ffdb30ad3fd7a1e0df62d5ac4eb3e247ac9235ddae4407ffb0f45feb7e90c",
+      "observationDate": "2026-11-23",
+      "windowStart": "2026-11-23T00:00:00Z",
+      "windowEndExclusive": "2026-11-24T00:00:00Z",
+      "generatedAt": "2026-12-01T06:03:13.768758+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-11-23",
+        "version": "e39ffdb30ad3fd7a1e0df62d5ac4eb3e247ac9235ddae4407ffb0f45feb7e90c",
+        "attemptedAt": "2026-12-01T12:02:31.987638+00:00"
+      }
     }
   },
   "runoff": {
@@ -118,7 +162,23 @@
       "colors": [
         "#dcebf5",
         "#325c89"
-      ]
+      ],
+      "sourceFingerprint": "a2dab1c097b2bb9897483eead41715e780062ad3d417948f7f55ff61fa2ace39",
+      "imageSha256": {
+        "west": "5046e79399004b40aa758c7b69ff48b0e53d0e9a23fe2b9522df4adaf3605f98",
+        "east": "6bc0ebf8846f918503d5dd682b992db017001fd022d32642fe3282b8dc17de64"
+      },
+      "version": "9f108389adbfcb810bd78d12a674daf06db627ddddceef316739a29f42f3e886",
+      "observationDate": "2026-11-23",
+      "windowStart": "2026-11-23T00:00:00Z",
+      "windowEndExclusive": "2026-11-24T00:00:00Z",
+      "generatedAt": "2026-12-01T06:03:15.082595+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-11-23",
+        "version": "9f108389adbfcb810bd78d12a674daf06db627ddddceef316739a29f42f3e886",
+        "attemptedAt": "2026-12-01T12:02:32.376051+00:00"
+      }
     }
   }
 }

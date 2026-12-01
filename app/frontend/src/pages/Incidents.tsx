@@ -1,12 +1,14 @@
 import {CloudRefresh} from "../components/CloudRefresh";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {apiGet} from "../services/api";
+import type {Incident} from "../types";
 import { useSearchParams } from "react-router-dom";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { isDemo, useData } from "../app/DataProvider";
 import { PageHeader, DemoNote, DataGate } from "../components/Common";
 import { kindLabels } from "../mocks/data";
 import TerrainMap from "../components/TerrainMap";
-import IncidentReview from "../components/IncidentReview";
+import IncidentReview, {EvidenceDecision} from "../components/IncidentReview";
 import { occurrenceNewestFirst } from "../services/incidentDates";
 export default function Incidents() {
   const { data, refresh, loading } = useData();
@@ -17,6 +19,10 @@ export default function Incidents() {
     [search, setSearch] = useState(""),
     [from, setFrom] = useState(""),
     [to, setTo] = useState("");
+  const [extra,setExtra]=useState<Record<string,string>>({});
+  const [matches,setMatches]=useState<Record<string,Record<string,string|number|null>>>({});
+  useEffect(()=>{if(isDemo)return;const controller=new AbortController();apiGet<typeof matches>('/api/incident-assessments',controller.signal).then(setMatches).catch(()=>{});return()=>controller.abort();},[data]);
+  const filterValue=(i:Incident,key:string)=>['category','support','monitoring'].includes(key)?String(matches[i.id]?.[key==='support'?'status':key]||'Not matched'):incidentFilter(i,key);
   const all = useMemo(
     () => [...((reviewing ? data?.pendingUpdates : data?.incidents) ?? [])].sort(occurrenceNewestFirst),
     [data, reviewing],
@@ -38,7 +44,8 @@ export default function Incidents() {
         (kind === "All record types" || i.kind === kind) &&
         (!from || date >= from) &&
         (!to || (date !== "" && date <= to)) &&
-        [i.title, i.district, i.inventory?.source, ...i.evidence.map((e) => e.publisher)]
+        Object.entries(extra).every(([key,value])=>!value||filterValue(i,key)===value) &&
+        [i.title, i.locality, i.district, i.inventory?.source, ...i.evidence.map((e) => e.publisher)]
           .join(" ")
           .toLowerCase()
           .includes(search.toLowerCase())
@@ -89,6 +96,7 @@ export default function Incidents() {
         </span>
       </div>
       <div className="filterbar incident-filters">
+        {['year','month','district','source','review','precision','enrichment','compatibility','category','support','monitoring'].map(key=><label key={key}>{key}<select value={extra[key]||''} onChange={e=>setExtra({...extra,[key]:e.target.value})}><option value="">All</option>{[...new Set(all.map(i=>filterValue(i,key)).filter(Boolean))].sort().map(value=><option key={value}>{value}</option>)}</select></label>)}
         <label>
           Find a report
           <input
@@ -152,6 +160,7 @@ export default function Incidents() {
                     setSearch("");
                     setFrom("");
                     setTo("");
+                    setExtra({});
                   }}
                 >
                   Clear filters
@@ -199,6 +208,8 @@ export default function Incidents() {
                 )}
               </div>
               <p>{selected.description}</p>
+              <IncidentEnvironment key={selected.id} record={selected}/>
+              {!!selected.historicalDuplicateCandidates?.length&&<p>Possible historical duplicates: {selected.historicalDuplicateCandidates.map(r=>r.id+' ('+r.reason+')').join('; ')}. Review before approving a distinct occurrence.</p>}
               {selected.sourceImage && (
                 <figure className="incident-source-image" key={selected.sourceImage.url}>
                   <a href={selected.sourceImage.articleUrl} target="_blank" rel="noreferrer">
@@ -223,7 +234,7 @@ export default function Incidents() {
                   ? "Demonstration marker. Area locators are approximate."
                   : selected.coordinates
                     ? selected.kind === "new-inventory" ? "Reviewer-supplied location." : "Candidate coordinate from the curated inventory."
-                    : "A displayable candidate point is unavailable."}
+                    : selected.locator ? "Source-reported location, unreviewed; the area marker does not establish a precise occurrence point." : "A displayable candidate point is unavailable."}
               </p>
               <dl className="details-list">
                 <div>
@@ -299,11 +310,36 @@ export default function Incidents() {
                 refresh();
                 showSection(false, selected.id);
               }} />}
+              {reviewing&&<EvidenceDecision key={'decision-'+selected.id} record={selected} onSaved={refresh}/>}
             </article>
           )}
         </div>
       </DataGate>
       {!isDemo && <CloudRefresh incidents/>}
+      {!isDemo&&data?.collectionSummary&&<section className="state-board"><h3>Collection coverage</h3><p>{data.collectionSummary.historicalCandidates} original candidates; {data.collectionSummary.storedArticles??0} stored articles; {data.collectionSummary.distinctCandidates??0} distinct new candidates; {data.collectionSummary.pendingReview} pending review; {data.collectionSummary.approvedIncidents} approved additions.</p><p>{data.collectionSummary.completeEnrichment} complete enrichments; {data.collectionSummary.partialOrFailedEnrichment} partial or failed. Articles are not occurrence counts.</p><p>Search range: {data.collectionSummary.range?.start||'Not recorded'} through {data.collectionSummary.range?.end||'Not recorded'}. Last successful discovery: {data.collectionSummary.lastSuccessfulRefresh||'Not recorded'}.</p>{data.collectionSummary.backfill&&<details><summary>Backfill coverage and limitations</summary><p>{data.collectionSummary.backfill.attemptedSearches}/{data.collectionSummary.backfill.plannedSearches} search jobs attempted. {data.collectionSummary.queuedUrls??0} URLs queued. This is not a complete national incident census.</p><ul>{data.collectionSummary.backfill.failedSearches.map(s=><li key={s}>{s}: unavailable</li>)}{data.collectionSummary.backfill.unprocessedSearches.map(s=><li key={s}>{s}: not yet processed</li>)}</ul></details>}</section>}
     </div>
   );
+}
+
+function incidentFilter(i:Incident,key:string){
+  const day=i.occurredAt||'';
+  return ({year:day.slice(0,4),month:day.slice(5,7),district:i.district,source:i.inventory?.source||i.evidence[0]?.publisher||'',
+    review:i.evidenceStatus||i.verificationStatus||'historical curation',precision:i.coordinatePrecision||i.precision,
+    enrichment:i.enrichment?.status||'not requested',compatibility:i.enrichment?.compatibility||'monitoring only'} as Record<string,string>)[key]||'';
+}
+
+function IncidentEnvironment({record}:{record:Incident}){
+  const [assessment,setAssessment]=useState<Record<string,string|number|null>>(),[error,setError]=useState('');
+  useEffect(()=>{if(record.kind!=='new-inventory')return;const controller=new AbortController();
+    apiGet<Record<string,string|number|null>>('/api/incident-updates/'+encodeURIComponent(record.id)+'/assessment',controller.signal).then(setAssessment).catch(()=>{if(!controller.signal.aborted)setError('Assessment matching requires the restricted research preview.');});return()=>controller.abort();},[record.id,record.kind]);
+  const env=record.enrichment;
+  return <section><h3>Environmental and assessment monitoring</h3><p>Evidence: {record.evidenceStatus||record.inventory?.curationStatus||'Pending review'}. Enrichment: {env?.status||'Not requested'}.</p>
+    {env?.compatibility&&<p>Compatibility: {env.compatibility}. Completeness: {((env.completeness||0)*100).toFixed(1)}%. {env.sampling}</p>}
+    {env?.observationEndExclusive&&<p>Pre-event observation cutoff (exclusive): {env.observationEndExclusive}. Current conditions are not mixed with these values.</p>}
+    {!!env?.missingFeatures?.length&&<p>Missing: {env.missingFeatures.join(', ')}</p>}{!!env?.outOfRangeFeatures?.length&&<p>Outside development ranges: {env.outOfRangeFeatures.join(', ')}</p>}
+    {env?.lastError&&<p>{env.lastError}</p>}
+    {env?.features&&<details><summary>Pre-event environmental values and sources</summary><table><thead><tr><th>Feature</th><th>Value</th><th>Source / period</th></tr></thead><tbody>{Object.entries(env.features).map(([name,f])=><tr key={name}><td>{name}</td><td>{f.value===null?'Unavailable':f.value.toPrecision(5)} {f.unit}</td><td>{f.source} · {f.sourceVersion}<br/>{Object.values(f.window).join(' to ')}</td></tr>)}</tbody></table></details>}
+    {assessment&&<><dl className="details-list">{['status','assessmentDate','ageDays','ageLimitation','monitoring','modelVersion','category','margin','inputCutoff','assessmentCompletedAt'].map(key=><div key={key}><dt>{key}</dt><dd>{assessment[key]??'Unavailable'}</dd></div>)}</dl>{assessment.explorerUrl&&<a href={String(assessment.explorerUrl)}>Open matching assessment in Explorer</a>}<p>A supported decision margin is not a calibrated probability. Moderate denotes the presentation band near the decision boundary.</p></>}
+    {error&&<p>{error}</p>}<p>Approved incidents remain excluded from frozen model training. Adding an incident does not alter its grid-cell susceptibility.</p>
+  </section>;
 }

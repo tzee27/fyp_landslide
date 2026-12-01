@@ -19,6 +19,7 @@ OUTPUT = Path(os.environ.get('ENVIRONMENTAL_DATA_DIR', REFERENCE_DIR)) / 'observ
 REGIONS = 'FAO/GAUL/2015/level1'
 MAP_OUTPUT = REFERENCE_DIR / 'reference-points.geojson'
 REFERENCE_FIELDS = ('slope_deg', 'elevation_m', 'profile_curvature_m_inv', 'plan_curvature_m_inv',
+                    'aspect_sin', 'aspect_cos', 'road_distance_m', 'waterway_distance_m',
                     'soil_clay_surface', 'soil_sand_surface', 'soil_silt_surface', 'soil_bdod_surface',
                     'topographic_wetness_index', 'merit_hand_m', 'merit_upstream_area_km2',
                     'landcover_pre_event_class', 'ndvi_pre_event', 'ndvi_change_2y', 'forest_loss_5y_250m_pct')
@@ -76,8 +77,30 @@ def export_reference_points():
                                  'geometry': {'type': 'Point', 'coordinates': [lon, lat]}, 'properties': values})
     if not features:
         raise ValueError('No verified national feature tables are available.')
+    # Supplementary display context only; never part of either frozen feature table.
+    from shapely.geometry import shape,Point
+    from shapely.ops import transform,unary_union
+    from pyproj import Transformer
+    display=Path(__file__).resolve().parents[1]/'frontend/public/data'
+    geology=display/'geology.geojson';faults=display/'faults.geojson'
+    if geology.exists():
+        units=[(shape(f['geometry']),f['properties']['class']) for f in json.loads(geology.read_text())['features']]
+        for feature in features:
+            point=Point(feature['geometry']['coordinates']); labels={label for geom,label in units if geom.covers(point)}
+            if len(labels)==1:feature['properties']['geological_display_unit']=next(iter(labels))
+    if faults.exists():
+        project=Transformer.from_crs(4326,3857,always_xy=True).transform
+        lines=transform(project,unary_union([shape(f['geometry']) for f in json.loads(faults.read_text())['features']]))
+        if not lines.is_empty:
+            for feature in features:feature['properties']['fault_display_distance_m']=transform(project,Point(feature['geometry']['coordinates'])).distance(lines)
     payload = {'type': 'FeatureCollection', 'features': features, 'referenceDate': '2023-01-01',
-               'samplingSpacingMetres': 10000}
+               'samplingSpacingMetres': 10000, 'processedAt': datetime.now(UTC).isoformat(),
+               'interpretation': 'Unweighted reference-point samples; not national area coverage',
+               'sources': {'terrain': 'USGS/SRTMGL1_003; MERIT/Hydro/v1_0_1',
+                           'soil': 'OpenLandMap v02 surface b0 (model-compatible reference samples)',
+                           'network': 'Geofabrik 2022-01-01', 'landcover': 'GLC_FCS30D 2022',
+                           'vegetation': 'Landsat C02 annual NDVI 2022 versus 2020; Hansen 2025 v1.13 loss 2018-2022'}}
+    payload['sources']['geology']='Existing JMG display vectors; simplified at 0.001 degrees; source reference year not recorded'
     MAP_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     temporary = MAP_OUTPUT.with_suffix('.tmp')
     temporary.write_text(json.dumps(payload, separators=(',', ':'), allow_nan=False), encoding='utf-8')
