@@ -1,6 +1,7 @@
 import {CloudRefresh} from "../components/CloudRefresh";
 import {useEffect,useState} from "react";
 import {Area,Bar,CartesianGrid,Cell,ComposedChart,Line,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
+import coverClasses from "../services/landCoverClasses.json";
 import {Link} from "react-router-dom";
 import {PageHeader} from "../components/Common";
 import {LandCoverAnalytics} from "../components/LandCoverAnalytics";
@@ -14,25 +15,14 @@ const dynamic={
 };
 type Factor=keyof typeof dynamic;
 const references:Record<string,[string,string,string]>={
-  geology:["Geological map-unit types","type","Broad lithodemic/lithostratigraphic map-unit types, not detailed rock classes. Ambiguous overlaps remain missing."],
-  fault:["Fault proximity (display)","m","Approximate distance to simplified JMG display lines; not a frozen model input or a complete national fault inventory."],
-  aspect:["Aspect directions","compass sector","Eight orientation sectors; flat slopes below 0.5 degrees are excluded."],
-  plan_curvature:["Plan curvature","1/m","Curvature across the slope describes convergence and divergence."],
-  hand:["MERIT HAND","m","Height above the nearest drainage."],
-  upstream:["Upstream drainage area","km2","MERIT upstream contributing area; original values are preserved."],
-  clay:["Surface clay","%","Measured clay fraction."],sand:["Surface sand","%","Measured sand fraction."],silt:["Surface silt","%","Measured silt fraction."],
-  density:["Surface bulk density","g/cm3","Soil bulk density."],
+  elevation:["Elevation","m","SRTM elevation describes the terrain height at sampled locations."],
+  slope:["Slope","\u00b0","Slope steepness influences the downslope component of gravity."],
+  wetness:["Topographic Wetness Index (TWI)","index","This terrain index describes the tendency for water to accumulate."],
+  soil:["Soil composition","%","Texture influences how readily water enters and drains through surface soil."],
   road:["Road distance","m","Pinned January 2022 nearest-line distance; not current road conditions."],
   waterway:["Waterway distance","m","Pinned January 2022 nearest-line distance."],
   ndvi:["Reference NDVI","index","Annual pre-reference vegetation composite."],
-  ndvi_change:["Two-year NDVI change","index","Difference between eligible annual composites."],
-  forest_loss:["Five-year forest loss","%","Loss relative to baseline forest area in a 250 m radius."],
-  landcover:["Land-cover composition","class code","GLC_FCS30D category counts at sampled points; excluded from the corrected temporal model."],
-  elevation:["Elevation","m","SRTM elevation describes the terrain height at sampled locations."],
-  slope:["Slope","°","Slope steepness influences the downslope component of gravity."],
-  curvature:["Profile curvature","m⁻¹","Profile curvature describes how slope steepness changes downhill."],
-  wetness:["Topographic wetness index","index","This terrain index describes the tendency for water to accumulate."],
-  soil:["Soil composition","%","Texture influences how readily water enters and drains through surface soil."]
+  landcover:["Land-cover composition","class code","GLC_FCS30D category counts at sampled points. Contextual information only, not a predictor of the final temporal model."]
 };
 type Source={product:string;unit:string;first:string;last:string;latest:Record<string,string>;sourceTimestamp:string;recentDays?:Record<string,{slots:number;exact:boolean}>};
 type Catalog={refreshMode?:"cloud"|"local";regions:string[];sources:Record<string,Source>;refreshedAt:string;lastRefresh:string|null;refresh:{state:string;updated:string;detail:string}|null};
@@ -69,8 +59,8 @@ export default function Analytics(){
         {catalog?.sources[hourlyKey]&&<option value="hourly">ERA5-Land hourly-derived daily</option>}</select></label>}</div>
     {error && <p role="alert">{error}</p>}
     {choice==="cover"?<LandCoverAnalytics region={region}/>:catalog?<WeatherView key={series} series={series} factor={choice as Factor} region={region} catalog={catalog}/>:!error&&<p role="status">Loading source availability…</p>}
-    <CloudRefresh/>
     <details className="state-board" onToggle={e=>setShowReference(e.currentTarget.open)}><summary>Static Reference</summary>{showReference && <><label>Reference factor <select value={reference} onChange={e=>setReference(e.target.value)}>{Object.entries(references).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}</select></label><ReferenceView key={region+reference} region={region} factor={reference}/></>}</details>
+    <CloudRefresh environmental={{region,sources:catalog?(choice==='cover'?Object.entries(catalog.sources).filter(([key])=>['rainfall','moisture','runoff'].includes(key)).map(([,source])=>source):catalog.sources[series]?[catalog.sources[series]]:[]):[],refreshedAt:catalog?.refreshedAt,lastRefresh:catalog?.lastRefresh,refreshMode:catalog?.refreshMode,refresh:catalog?.refresh}}/>
   </div>;
 }
 
@@ -140,6 +130,7 @@ function WeatherView({factor,series,region,catalog}:{factor:Factor;series:string
     {!result&&!error&&<p role="status">Checking cached observations…</p>}
     {result&&sum&&<>
     {job && ["running","queued","error"].includes(job.state)&&<p role="status">{job.detail||"Historical retrieval "+job.state+" · next UTC day "+job.cursor}{job.state==="error"&&<button onClick={()=>setRetry(n=>n+1)}>Retry retrieval</button>}</p>}
+    <p className="microcopy">Latest complete observation in {region}: {source.latest[region]?new Date(source.latest[region]).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' UTC':'Unavailable'}{result.stages.length>0&&' - '+result.stages.join(', ')}</p>
     <div className="analysis-layout"><section><h2>{info.name} in {region}</h2><p>{source.product}{series.endsWith("_hourly") && (water?" · daily mean of 24 hourly observations":" · sum of 24 hourly increments ending 01:00 through the following 00:00 UTC")}</p><p>{start} — {end} UTC · {result.resolution} · {unit}</p>
       <div className="analysis-metrics"><div><small>{water?"Mean water content":"Cumulative depth"}</small><strong>{number(sum.value)} {sum.value!==null&&unit}</strong></div>
       {water&&<div><small>Daily minimum</small><strong>{number(sum.min)}</strong></div>}<div><small>Daily maximum</small><strong>{number(sum.max)} {sum.max!==null&&unit}</strong></div><div><small>Eligible days</small><strong>{sum.count} / {sum.expected}</strong></div></div>
@@ -160,8 +151,7 @@ function WeatherView({factor,series,region,catalog}:{factor:Factor;series:string
         <Tooltip formatter={(v,_name,item)=>number(Number(v))+" "+unit+" · minimum spatial coverage "+number(100*item.payload.coverage)+"%"}/>
         <Bar dataKey="value" name={info.name} maxBarSize={19}>{complete.map(r=><Cell key={r.name} fill={r.name===region?"#324e3d":colors[catalog.regions.indexOf(r.name)%colors.length]}/>)}</Bar></ComposedChart></ResponsiveContainer>}
         {missing.length>0&&<p>Incomplete regions · {missing.map(r=>r.name).join(", ")}</p>}</details>
-      <footer className="analytics-meta"><p>{source.product} · {result.stages.join(", ")} · Latest complete cached day in {region} · {source.latest[region]??"unavailable"} UTC</p><p>Latest source timestamp · {source.sourceTimestamp} · Cache updated {localTime(result.refreshedAt)} MYT</p>
-      <p>{catalog.refreshMode==="cloud"?"Last synced cloud publication":"Last successful scheduled refresh"} · {catalog.lastRefresh?localTime(catalog.lastRefresh)+" MYT":"pending"}</p><p>{catalog.refreshMode==="cloud"?"Snapshot status":"Scheduled source check"} · {catalog.refresh?.state??"pending"} {catalog.refresh&&localTime(catalog.refresh.updated)+" MYT"} {catalog.refresh?.detail}</p></footer></>}
+</>}
   </>;
 }
 
@@ -170,10 +160,44 @@ function ReferenceView({factor,region}:{factor:string;region:string}){
   const [name,unit,meaning]=references[factor];
   useEffect(()=>{const c=new AbortController();apiGet<NonNullable<typeof result>>(root+"/reference-summary?"+new URLSearchParams({factor,region}),c.signal).then(setResult).catch(e=>{if(!c.signal.aborted)setError(e.message)});return ()=>c.abort()},[factor,region]);
   if(!result)return <p role="status">{error||"Loading reference samples…"}</p>;
-  return <div className="analysis-layout"><section><h2>{name} in {region}</h2><p>{result.category} · {result.referencePeriod} · {unit}</p>
-    {result.n?<ResponsiveContainer width="100%" height={320}><ComposedChart data={result.chart}><CartesianGrid vertical={false}/><XAxis dataKey="label" hide={factor==="soil"} minTickGap={24}/><YAxis/><Tooltip/>
-    {factor==="soil"?["clay","silt","sand"].map((s,i)=><Bar key={s} dataKey={s} stackId="soil" fill={["#985f45","#749377","#d7b56e"][i]}/>):<Bar dataKey="count" name="Sample count" fill="#b28058"/>}</ComposedChart></ResponsiveContainer>:<p>No measured samples in this geography.</p>}</section>
-    <aside><h2>Reading This View</h2><h3>Environmental interpretation</h3><p>{meaning}</p><h3>Sampling</h3><p>{result.sampling}</p><h3>Summary</h3><p>{result.n.toLocaleString()} valid / {result.total.toLocaleString()} points; {result.missing} missing or ineligible. Sample completeness: {result.coverage===null?"Unavailable":(result.coverage*100).toFixed(1)+"%"}.</p>
-    {result.statistics&&<dl className="details-list">{Object.entries(result.statistics).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value.toLocaleString(undefined,{maximumSignificantDigits:5})}</dd></div>)}</dl>}
-    <h3>Data quality</h3><p>{result.source}</p><p>{result.nativeResolution}</p><p>Reference assessment: {result.date}. Last successful sample export: {result.processedAt||"Not recorded"}.</p><p>Geological units and fault proximity are supplementary display context, with incomplete source-date and scale metadata.</p></aside></div>;
+  const soil=factor==='soil',landcover=factor==='landcover',distance=factor==='road'||factor==='waterway';
+  const horizontal=soil||landcover||distance;
+  const format=(value:number)=>value.toLocaleString('en-MY',{maximumFractionDigits:Math.abs(value)>0&&Math.abs(value)<0.01?8:factor==='ndvi'||factor==='wetness'?4:2});
+  const chart=soil?['clay','sand','silt'].map((key,i)=>({label:key[0].toUpperCase()+key.slice(1),value:Number(result.chart[0]?.[key]),count:result.n,percent:0,color:['#985f45','#d7b56e','#749377'][i]})):
+    result.chart.map(row=>{
+      const count=Number(row.count),percent=100*count/result.n;
+      const category=landcover?coverClasses.find(c=>c.code===Number(row.label)):undefined;
+      const lower=typeof row.lower==='number'?row.lower:undefined,upper=typeof row.upper==='number'?row.upper:undefined;
+      const label=landcover?(category?.name??'Class '+row.label):lower!==undefined&&upper!==undefined?format(lower)+' - '+format(upper):lower!==undefined?'At least '+format(lower):upper!==undefined?'Below '+format(upper):String(row.label).replace(/-?\d+(?:\.\d+)?e[+-]?\d+/gi,n=>format(Number(n)));
+      return {label,value:landcover?percent:count,count,percent,color:category?.color??(factor==='ndvi'?'#629290':'#b28058')};
+    });
+  const chartNote=soil?'Mean clay, sand and silt percentages':landcover?'Share of valid sampled points by land-cover class':distance?'Sample frequency by distance band':factor==='slope'?'Sample frequency by slope interval':'Distribution of valid sample points';
+  const valueTitle=soil?'Mean soil fraction (%)':landcover?'Valid sample points (%)':'Sample count';
+  const categoryTitle=soil?'Soil fraction':landcover?'GLC_FCS30D class':distance?'Distance band (m)':factor==='slope'?'Slope interval (degrees)':name+' ('+unit+')';
+  const shortLabel=(value:string)=>value.length>25?value.slice(0,23)+'...':value;
+  return <div className="analysis-layout reference-layout"><section><h2>{name} in {region}</h2>
+    <p>{result.referencePeriod} &middot; {unit}</p><p className="microcopy">Fixed reference data &middot; assessment baseline {result.date}. Not updated by the latest-observation controls above.</p>
+    {factor==='landcover'&&<p className="microcopy">Context only - excluded from the final temporal model predictors.</p>}
+    <h3 className="reference-chart-title">{chartNote}</h3>
+    {!result.n?<p>No measured samples in this geography.</p>:<ResponsiveContainer width="100%" height={horizontal?Math.max(360,chart.length*36+80):360}>
+      <ComposedChart layout={horizontal?'vertical':'horizontal'} data={chart} barCategoryGap={horizontal||factor==='slope'?'18%':1} margin={{top:12,right:20,bottom:40,left:12}}>
+        <CartesianGrid vertical={horizontal} horizontal={!horizontal} stroke="#dfded4"/>
+        <XAxis type={horizontal?'number':'category'} dataKey={horizontal?undefined:'label'} domain={horizontal&&(soil||landcover)?[0,100]:undefined} allowDecimals={soil||landcover} tickFormatter={horizontal?v=>format(Number(v)):undefined} minTickGap={28} tick={{fontSize:12}} label={{value:horizontal?valueTitle:categoryTitle,position:'bottom',offset:18}}/>
+        <YAxis type={horizontal?'category':'number'} dataKey={horizontal?'label':undefined} width={horizontal?155:78} interval={horizontal?0:undefined} allowDecimals={false} tickFormatter={horizontal?v=>shortLabel(String(v)):v=>format(Number(v))} tick={{fontSize:12}} label={{value:horizontal?categoryTitle:valueTitle,angle:-90,position:'insideLeft',offset:0}}/>
+        <Tooltip content={({active,payload})=>{
+          const row=payload?.[0]?.payload as typeof chart[number]|undefined;
+          return active&&row?<div className="reference-chart-tooltip"><strong>{row.label}{!soil&&!landcover?' '+unit:''}</strong><p>{soil?'Mean soil fraction: '+format(row.value)+'%':format(row.count)+' sample points ('+format(row.percent)+'% of valid samples)'}</p>{soil&&<p>Based on {format(result.n)} complete soil samples.</p>}{landcover&&<p>Sample composition, not land-area coverage.</p>}</div>:null;
+        }}/>
+        <Bar dataKey="value" name={valueTitle} maxBarSize={horizontal?26:undefined}>{chart.map((row,i)=><Cell key={i} fill={row.color}/>)}</Bar>
+      </ComposedChart>
+    </ResponsiveContainer>}
+    <div className="reference-explanation"><h3>Reading this chart</h3><p>{meaning} {result.sampling}.</p>
+      <p>{result.n.toLocaleString()} valid of {result.total.toLocaleString()} points &middot; {result.missing.toLocaleString()} missing or ineligible &middot; completeness {result.coverage===null?'Unavailable':(result.coverage*100).toFixed(1)+'%'}.</p>
+      <details><summary>Statistics and source details</summary>
+        {result.statistics&&<dl className="details-list">{Object.entries(result.statistics).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{format(value)}</dd></div>)}</dl>}
+        <p>{result.source} &middot; {result.nativeResolution}</p>
+        <p>Source period: {result.referencePeriod}. Reference assessment: {result.date}.</p>
+        <p>Sample export processed: {result.processedAt?localTime(result.processedAt)+' MYT':'Not recorded'}. This is a processing timestamp, not a newer observation date.</p>
+      </details>
+    </div></section></div>;
 }

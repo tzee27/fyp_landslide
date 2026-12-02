@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, Mountain } from "lucide-react";
 import { isDemo, useData } from "../app/DataProvider";
 import { DemoNote, DataGate } from "../components/Common";
 import WatercolorCanvas from "../components/WatercolorCanvas";
-import { apiGet } from "../services/api";
+import { apiGet, cleanArticleUrl } from "../services/api";
 const Globe = lazy(() => import("../components/Globe"));
 const relatedNews = [
   {
@@ -83,6 +83,16 @@ function newsImageUrl(image: string) {
 
 export default function Overview() {
   const { data } = useData();
+  const features=data?.featureAvailability;
+  const historicalCount=isDemo?data?.incidents.length:data?.collectionSummary?.historicalCandidates;
+  const approvedCount=isDemo?data?.incidents.filter(i=>i.kind==='reported-area').length:data?.collectionSummary?.approvedIncidents;
+  const countLabel=(value:number|undefined)=>value==null?'Unavailable':String(value).padStart(2,'0');
+  const researchStatus=data?.academicEvaluation?.completed_at?'Independent evaluation completed':data?.academicEvaluation?.status??'Evaluation status unavailable';
+  const availability=features?[
+    features.staticSusceptibility?'Static susceptibility available':'Static susceptibility unavailable',
+    features.temporalResearch?`Temporal research assessments saved (${features.researchPreviewAccess?'restricted preview':'preview access disabled'})`:'Temporal research assessments unavailable',
+    features.incidentCollection?'Incident collection connected':'Incident collection unavailable',
+  ].join(' · '):'Feature status unavailable';
   const newsTrack = useRef<HTMLDivElement>(null);
   const [latestNews, setLatestNews] = useState<NewsStory[]>([]);
   useEffect(() => {
@@ -145,25 +155,22 @@ export default function Overview() {
         </Suspense>
       </section>
       <div className="overview-body">
-        <DemoNote>{isDemo ? undefined : "Historical inventory candidates. Model predictions and live reports are unavailable."}</DemoNote>
+        <DemoNote>{isDemo ? undefined : availability+'. Operational temporal publication remains restricted.'}</DemoNote>
         <DataGate>
           <section className="metrics">
             <div>
               <span className="eyebrow">{isDemo ? "DEMO INVENTORY" : "HISTORICAL INVENTORY"}</span>
               <strong>
-                {data?.incidents.filter((i) => isDemo || i.kind === "historical").length.toString().padStart(2, "0")}
+                {countLabel(historicalCount)}
               </strong>
               <small>{isDemo ? "Curated demonstration records" : "Curated candidate records"}</small>
             </div>
             <div>
-              <span className="eyebrow">{isDemo ? "REPORTED AREAS" : "VERIFIED UNIQUE EVENTS"}</span>
+              <span className="eyebrow">{isDemo ? "REPORTED AREAS" : "VERIFIED NEW INCIDENTS"}</span>
               <strong>
-                {data?.incidents
-                  .filter((i) => isDemo ? i.kind === "reported-area" : i.inventory?.verifiedUniqueEvent)
-                  .length.toString()
-                  .padStart(2, "0")}
+                {countLabel(approvedCount)}
               </strong>
-              <small>{isDemo ? "Sample reports" : "As flagged in the curated inventory"}</small>
+              <small>{isDemo ? "Sample reports" : "Approved additions, separate from historical candidates"}</small>
             </div>
             <div>
               <span className="eyebrow">GEOGRAPHIC SCOPE</span>
@@ -172,8 +179,8 @@ export default function Overview() {
             </div>
             <div>
               <span className="eyebrow">RESEARCH STATUS</span>
-              <strong className="metric-text muted">Prediction unavailable</strong>
-              <small>Environmental feeds not connected</small>
+              <strong className="metric-text muted">{isDemo?'Demonstration':researchStatus}</strong>
+              <small>{features?features.environmentalObservations?'Environmental observations connected':'Environmental observations unavailable':'Environmental status unavailable'}</small>
             </div>
           </section>
         </DataGate>
@@ -190,7 +197,7 @@ export default function Overview() {
             <div className="overview-news-grid" ref={newsTrack} aria-label="Landslide articles">
               {news.map((story) => (
                 <article key={story.url} className="overview-news-card">
-                  <a href={story.url} target="_blank" rel="noreferrer">
+                  <a href={cleanArticleUrl(story.url)} target="_blank" rel="noreferrer">
                     <div className="overview-news-image">
                       <Mountain size={30} aria-hidden="true" />
                       {story.image && <img key={story.image} src={newsImageUrl(story.image)} alt="" loading="lazy" title={story.credit ?? undefined}

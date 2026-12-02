@@ -9,7 +9,8 @@ import json
 import re
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, Field
 from fastapi.responses import Response, JSONResponse
 from model_evaluation import read_model_evaluation, read_model_comparison, academic_status
 from incident_updates import read_updates, router as incident_updates_router, enrichment_schedule, collection_snapshot
@@ -51,6 +52,27 @@ app.include_router(national_api_router)
 app.include_router(related_news_router)
 app.include_router(environmental_router)
 app.include_router(range_router)
+
+
+class ImpactRequest(BaseModel):
+    incident_ids: list[str] = Field(min_length=1, max_length=20)
+
+
+@app.get('/api/model-impact')
+def model_impact_status():
+    from model_evaluation import impact_status
+    return impact_status()
+
+
+@app.post('/api/model-impact')
+def model_impact_compare(body: ImpactRequest, request: Request):
+    from incident_updates import authorize_reviewer
+    from model_evaluation import request_impact
+    authorize_reviewer(request)
+    try:
+        return request_impact(body.incident_ids)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @app.get('/api/environmental-maps/{filename}')
@@ -193,8 +215,11 @@ def static_assessment():
         raise HTTPException(404, "No current static pilot assessment is available.") from error
 
 
-@app.get("/api/dashboard")
-def dashboard():
+@app.get("/api/incidents")
+def incident_records():
+    from environmental_analytics import OUTPUT as observations_path
+    from national_api import ROOT as national_root, MODEL as static_model
+    from temporal_national import TEMPORAL_ROOT
     try:
         with INVENTORY.open(encoding="utf-8-sig", newline="") as source:
             reader = csv.DictReader(source, strict=True)
@@ -208,19 +233,35 @@ def dashboard():
         raise HTTPException(503, "Curated inventory is unavailable.") from error
 
     pending_updates, new_inventory, collection_updated_at = read_updates()
-    pilot_cells = pilot_cell_count()
+    snapshot = collection_snapshot()
     return {
         "incidents": incidents + new_inventory,
-        "collectionSummary": {**collection_snapshot().get('counts',{}),
+        "featureAvailability": {
+            "staticSusceptibility": static_model.is_file() and (national_root/'2023-01-01-10000/coverage.json').is_file(),
+            "temporalResearch": any(TEMPORAL_ROOT.glob('????-??-??-10000/coverage.json')),
+            "researchPreviewAccess": os.getenv('LANDSLIDE_RESEARCH_PREVIEW')=='1',
+            "incidentEnrichmentConfigured": bool(os.getenv('EARTH_ENGINE_PROJECT')),
+            "environmentalObservations": observations_path.is_file(),
+            "incidentCollection": bool(snapshot.get('updated_at') or snapshot.get('articles')),
+        },
+        "collectionSummary": {**snapshot.get('counts',{}),
             'historicalCandidates':len(incidents),'pendingReview':len(pending_updates),
             'approvedIncidents':len(new_inventory),
-            'backfill':collection_snapshot().get('backfill'),
-            'lastSuccessfulRefresh':collection_snapshot().get('last_successful_refresh'),
-            'range':collection_snapshot().get('collection_range'),
+            'backfill':snapshot.get('backfill'),
+            'lastSuccessfulRefresh':snapshot.get('last_successful_refresh'),
+            'range':snapshot.get('collection_range'),
             'completeEnrichment':sum(r.get('enrichment',{}).get('status')=='complete' for r in new_inventory),
             'partialOrFailedEnrichment':sum(r.get('enrichment',{}).get('status') in {'partial','failed','source unavailable'} for r in new_inventory)},
         "pendingUpdates": pending_updates,
         "collectionUpdatedAt": collection_updated_at,
+    }
+
+
+@app.get("/api/dashboard")
+def dashboard():
+    pilot_cells = pilot_cell_count()
+    return {
+        **incident_records(),
         "pilotGridCellCount": pilot_cells,
         "pilotFeatureCoverage": pilot_feature_coverage(pilot_cells),
         "modelEvaluation": read_model_evaluation(),

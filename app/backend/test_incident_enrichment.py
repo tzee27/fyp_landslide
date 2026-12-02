@@ -130,3 +130,73 @@ class IncidentEnrichmentTests(unittest.TestCase):
         self.assertEqual(result['n']+result['missing'],result['total'])
         self.assertEqual(sum(r['count'] for r in result['chart']),result['n'])
         self.assertLessEqual(result['statistics']['min'],result['statistics']['median'])
+
+class ModelImpactTests(unittest.TestCase):
+    def fixture(self):
+        import model_evaluation as impact
+        metadata,support=incidents.feature_contract()
+        record={'id':'isolated-impact','title':'Fixture','kind':'new-inventory','evidenceStatus':'approved',
+                'distinctOccurrenceReviewed':True,'coordinatePrecision':'confirmed_point','uncertaintyMetres':20,
+                'datePrecision':'day','occurredAt':'2026-11-19','coordinates':[101.6,4.6],'state':'Perak'}
+        record['enrichment']={'status':'complete','featureOrder':metadata['features'],'observationEndExclusive':'2026-11-18T00:00:00Z',
+            'request':{'model':metadata['artifact_sha256'],'features':metadata['features'],'date':record['occurredAt'],'longitude':101.6,'latitude':4.6},
+            'features':{n:{'value':(support['minimum'][n]+support['maximum'][n])/2} for n in metadata['features']}}
+        return record,metadata,support
+
+    def test_impact_eligibility_rejects_unsafe_inputs(self):
+        import model_evaluation as impact
+        from copy import deepcopy
+        record,metadata,support=self.fixture()
+        with patch.object(incidents,'historical_matches',return_value=[]),patch.object(incidents,'coordinate_geography',return_value={'nationalBoundary':True,'stateAgreement':'match','states':['Perak']}):
+            self.assertEqual(impact.impact_eligibility(record,metadata,support),[])
+            for field,value in [('kind','news-lead'),('datePrecision','month'),('uncertaintyMetres',101),('distinctOccurrenceReviewed',False)]:
+                altered=deepcopy(record);altered[field]=value
+                self.assertTrue(impact.impact_eligibility(altered,metadata,support))
+            record['enrichment']['features'][metadata['features'][0]]['value']=float('nan')
+            self.assertTrue(impact.impact_eligibility(record,metadata,support))
+
+    def test_paired_folds_actual_fitting_and_embargo(self):
+        import model_evaluation as impact
+        import export_susceptibility as base
+        import pandas as pd
+        import numpy as np
+        rng=np.random.default_rng(4);rows=[]
+        for group in range(60):
+            for j,label in enumerate([1,0,0]):
+                rows.append({'sample_id':f'fixture-{group}-{j}','matched_event_id':f'g-{group}','spatial_block_id':str(group),
+                    'longitude':100+(group%10)*.2+j*.001,'latitude':1+(group//10)*.3,
+                    'target':label,**dict(zip(base.FEATURES['temporal'],rng.normal(label*.3,1,26)))})
+        original=pd.DataFrame(rows)
+        extra=original.iloc[:3].copy();extra['sample_id']=['extra1','extra2','extra3'];extra['matched_event_id']='extra';extra['spatial_block_id']='new';extra['latitude']=7
+        result=impact.paired_impact(original,extra)
+        self.assertEqual(result['evaluationRows'],180)
+        self.assertEqual(result['addedBackgrounds'],2)
+        self.assertEqual(len(result['folds']),3)
+        for fold in result['folds']:
+            self.assertGreaterEqual(fold['minimumAddedDistanceKm'],5)
+            self.assertEqual(fold['evaluationLandslides']*2,fold['evaluationBackgrounds'])
+            self.assertEqual(fold['addedLandslides'],1)
+        for name,change in result['change'].items():self.assertAlmostEqual(change,result['expanded'][name]-result['original'][name])
+        with self.assertRaises(ValueError):impact.paired_impact(original,extra.iloc[:2])
+        # A group touching validation must be excluded as a whole in that fold.
+        extra['latitude']=original.iloc[0].latitude;extra['longitude']=original.iloc[0].longitude
+        result=impact.paired_impact(original,extra)
+        self.assertTrue(any(f['addedLandslides']==0 for f in result['folds']))
+
+    def test_completed_impact_request_is_cached(self):
+        import model_evaluation as impact
+        import validate_modis_replacement as candidate
+        import export_susceptibility as base
+        import pandas as pd
+        record,_,_=self.fixture()
+        with TemporaryDirectory() as tmp,patch.object(incidents,'DATABASE',Path(tmp)/'fixture.sqlite3'),patch.object(incidents,'read_updates',return_value=([],[record],None)),patch.object(impact,'impact_eligibility',return_value=[]),patch.object(candidate,'verify'),patch.object(base,'development_rows',return_value=pd.DataFrame()),patch.object(impact,'prepare_impact_groups',return_value=pd.DataFrame()),patch.object(impact,'paired_impact',return_value={'status':'complete','original':{},'expanded':{},'change':{}}) as fit:
+            first=impact.request_impact([record['id']]);second=impact.request_impact([record['id']])
+            self.assertEqual(first['requestId'],second['requestId']);self.assertTrue(second['cached']);self.assertEqual(fit.call_count,1)
+            with self.assertRaises(ValueError):impact.request_impact(['unapproved'])
+
+    def test_original_sampling_definitions_without_notebook_execution(self):
+        import model_evaluation as impact
+        scope=impact.original_sampling_functions()
+        self.assertEqual(scope['historical_glc'](101,4,2026),(None,'YEAR_OUTSIDE_GLC_2000_2022'))
+        lon,lat=scope['destination'](101,4,10,0)
+        self.assertAlmostEqual(lon,101);self.assertGreater(lat,4)

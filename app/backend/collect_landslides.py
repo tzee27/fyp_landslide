@@ -17,7 +17,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 from urllib.error import HTTPError
 
-from incident_updates import COLLECTION, article_identity
+from incident_updates import COLLECTION, article_identity, clean_article_url
 
 SOURCES = {
     "Bernama": ("bernama.com", "https://www.bernama.com/en/general/"),
@@ -46,6 +46,21 @@ MONTH_ALIASES = {"mac": "mar", "mei": "may", "ogo": "aug", "okt": "oct", "dis": 
 MYT = timezone(timedelta(hours=8))
 ROBOTS = {}
 LAST_FETCH = {}
+SOURCE_HEALTH = {}
+REQUEST_TIMEOUT = 5
+PUBLISHER_COOLDOWN = 900
+
+
+class PublisherDeferred(ValueError):
+    pass
+
+
+class FetchedText(str):
+    """Keep the verified redirect destination without changing existing text callers."""
+    def __new__(cls, text, url):
+        value=super().__new__(cls,text)
+        value.url=url
+        return value
 USER_AGENT = 'MalaysiaLandslideFYP/1.0'
 FOREIGN = re.compile(r'\b(Nepal|Indonesia|Philippines|Thailand|Vietnam|India|China|Sri Lanka|Pakistan|Myanmar|Japan|Taiwan|Colombia|Ecuador|Peru|Brazil|Mexico|Guatemala|Afghanistan|Bangladesh|Bhutan|Laos|Cambodia|Papua New Guinea|New Zealand|Australia|Italy|Switzerland|United States)\b',re.I)
 FIGURATIVE = re.compile(r'\b(election|elections|electoral|victory|seat[s-]|polls|pilihan raya|kemenangan)\b',re.I)
@@ -97,6 +112,7 @@ def source_for(url):
 
 
 def canonical(url):
+    url=clean_article_url(url)
     parsed = urlsplit(url)
     query = urlencode(sorted((key, value) for key, value in parse_qsl(parsed.query)
                              if not key.startswith("utm_") and key not in {"fbclid", "gclid"}))
@@ -105,14 +121,83 @@ def canonical(url):
 
 def identity_url(key):
     if re.fullmatch(r'bernama:\d+',key):return 'https://www.bernama.com/en/news.php?id='+key.split(':',1)[1]
-    return key if source_for(key) else None
+    return clean_article_url(key) if source_for(key) else None
+
+
+def resolve_report_url(original, title):
+    """Check at most the original and the known ID route; never infer a working URL."""
+    key=canonical(original)
+    choices=list(dict.fromkeys(filter(None,[clean_article_url(original),identity_url(key)])))
+    errors=[]
+    for url in choices:
+        try:
+            page=Page(fetch(url,source_for(url)))
+            destination=page.resolved_url
+            actual=page.meta.get('og:title') or page.meta.get('h1') or page.meta.get('title','')
+            words=lambda s:set(re.findall(r'\w{4,}',s.lower()))-{'bernama','news'}
+            expected=words(title)
+            if (not destination or canonical(destination)!=key or not expected
+                    or len(expected & words(actual))/len(expected)<.5):
+                raise ValueError('Response did not verify the saved article identity and title')
+            return {'display_url':destination,'url_status':'verified','url_checked_at':datetime.now(MYT).isoformat()}
+        except PublisherDeferred as error:
+            errors.append(str(error));break
+        except (OSError,ValueError) as error:errors.append(str(error)[:180])
+    return {'url_status':'unavailable','url_checked_at':datetime.now(MYT).isoformat(),'url_error':'; '.join(errors)}
+
+
+def repair_saved_report_links(snapshot, limit=2):
+    """Bounded maintenance of cached evidence only, with no collection or event rebuilding."""
+    lock=snapshot.parent/'collection.lock'
+    with lock.open('x') as stream:stream.write(str(os.getpid()))
+    try:return _repair_saved_report_links(snapshot,limit)
+    finally:lock.unlink(missing_ok=True)
+
+
+def _repair_saved_report_links(snapshot, limit):
+    saved=json.loads(snapshot.read_text(encoding='utf-8'))
+    SOURCE_HEALTH.update(saved.get('source_health',{}))
+    rows=saved.get('articles',{})
+    resolutions=saved.setdefault('url_resolutions',{})
+    for result in resolutions.values():
+        if result.get('display_url'):
+            result.setdefault('original_url',result['display_url'])
+            result['display_url']=clean_article_url(result['display_url'])
+    bernama=[(key,row) for key,row in rows.items() if canonical(row['url']).startswith('bernama:')]
+    bernama.sort(key=lambda item:item[0]!='bernama:2636736')
+    checked=0
+    for key,row in bernama:
+        if checked>=limit or SOURCE_HEALTH.get('Bernama',{}).get('deferredUntil',0)>time.time():break
+        resolutions[key]=resolve_report_url(row.get('original_url') or row['url'],row['title']);checked+=1
+    def apply(row):
+        key=canonical(row.get('url',''))
+        if not key.startswith('bernama:'):return
+        row.setdefault('original_url',row['url'])
+        row['search_url']='https://www.google.com/search?'+urlencode({'q':row.get('title','')+' site:bernama.com'})
+        result=resolutions.get(key)
+        if result:
+            row.update(result)
+            if result.get('display_url') and result['url_status']=='verified':row['url']=result['display_url']
+        else:row.setdefault('url_status','unverified')
+        row['url']=clean_article_url(row['url'])
+        if row.get('display_url'):row['display_url']=clean_article_url(row['display_url'])
+    for row in rows.values():apply(row)
+    for row in saved.get('events',[]):
+        apply(row)
+        for evidence in row.get('evidence',[]):apply(evidence)
+    saved['source_health']=SOURCE_HEALTH
+    write_atomic(snapshot,lambda stream:json.dump(saved,stream,ensure_ascii=False))
+    return {'checkedArticles':checked,'resolutions':resolutions,'publisherHealth':SOURCE_HEALTH}
 
 
 class PublisherRedirect(HTTPRedirectHandler):
+    max_redirections = 3
+    max_repeats = 2
     def __init__(self, source):
         self.source = source
 
     def redirect_request(self, request, fp, code, msg, headers, newurl):
+        newurl=clean_article_url(newurl)
         allowed = (source_for(newurl) == self.source if self.source
                    else urlsplit(newurl).scheme == "https" and urlsplit(newurl).hostname == "api.gdeltproject.org")
         if not allowed:
@@ -120,35 +205,56 @@ class PublisherRedirect(HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, msg, headers, newurl)
 
 
+def fetch_article(url, source):
+    """One original request, then at most one known Bernama ID route."""
+    url=clean_article_url(url)
+    try:return fetch(url,source)
+    except PublisherDeferred:raise
+    except (OSError,ValueError):
+        alternative=identity_url(canonical(url)) if source=='Bernama' else None
+        if not alternative or alternative==url:raise
+        return fetch(alternative,source)
+
+
 def fetch(url, allowed_source=None, _robots=False):
+    url=clean_article_url(url)
+    health=SOURCE_HEALTH.setdefault(allowed_source or 'GDELT',{})
+    if health.get('deferredUntil',0)>time.time():
+        raise PublisherDeferred('Publisher temporarily deferred after repeated connection failures')
     if allowed_source:
         if source_for(url)!=allowed_source: raise ValueError('URL outside publisher allowlist')
         if not _robots: robots_allowed(url,allowed_source)
     elif urlsplit(url).scheme!='https' or urlsplit(url).hostname!='api.gdeltproject.org':
         raise ValueError('URL outside discovery allowlist')
     opener = build_opener(PublisherRedirect(allowed_source))
-    for attempt in range(2):
+    for attempt in range(1):
         try:
             request = Request(url, headers={"User-Agent": USER_AGENT})
-            with opener.open(request, timeout=8) as response:
-                destination = response.geturl()
+            with opener.open(request, timeout=REQUEST_TIMEOUT) as response:
+                destination = clean_article_url(response.geturl())
                 if allowed_source and source_for(destination) != allowed_source:
                     raise ValueError("Unexpected publisher redirect")
+                if (allowed_source=='Bernama' and canonical(url).startswith('bernama:')
+                        and canonical(destination)!=canonical(url)):
+                    raise ValueError('Publisher redirect changed the Bernama article ID')
                 encoding = response.headers.get_content_charset() or "utf-8"
                 content = response.read(2_000_001)
                 if len(content) > 2_000_000:
                     raise ValueError("Response exceeds supported size")
-                return content.decode(encoding, errors="replace")
+                if not _robots: health.update(failures=0,deferredUntil=0)
+                return FetchedText(content.decode(encoding, errors="replace"),destination)
         except OSError as error:
             if isinstance(error,HTTPError) and error.code not in {429,500,502,503,504}: raise
-            if attempt:
-                raise
-            time.sleep(5)
+            health['failures']=health.get('failures',0)+1
+            health['lastError']=str(error)[:180]
+            if health['failures']>=2: health['deferredUntil']=time.time()+PUBLISHER_COOLDOWN
+            raise
 
 
 class Page(HTMLParser):
     def __init__(self, html):
         super().__init__(convert_charrefs=True)
+        self.resolved_url=getattr(html,'url',None)
         self.meta, self.links, self.paragraphs = {}, [], []
         self.tag, self.text, self.href = "", [], ""
         self.feed(html)
@@ -271,7 +377,11 @@ def extract(url, page):
                          | ({source} if source in OFFICIAL else set()))
     image = urljoin(url, page.meta.get("og:image", ""))
     return {
-        "url": url, "publisher": source, "title": title,
+        "url": clean_article_url(page.resolved_url if page.resolved_url and canonical(page.resolved_url)==canonical(url) else url),
+        "original_url": url,
+        "display_url": clean_article_url(page.resolved_url if page.resolved_url and canonical(page.resolved_url)==canonical(url) else url),
+        "url_status": 'verified' if page.resolved_url and canonical(page.resolved_url)==canonical(url) else 'unverified',
+        "publisher": source, "title": title,
         "image": ({"url": image, "credit": f"Article preview · {source}"}
                   if page.meta.get("og:image") and source_for(image) == source else None),
         "publication_date": published.isoformat() if published else None,
@@ -463,6 +573,7 @@ def collect(start, end, directory, seeds=(), *, backfill=False, batch_size=80, d
 def _collect(start,end,directory,seeds,backfill,batch_size,discovery_limit,retry_access=False):
     snapshot = directory / COLLECTION.name
     saved=json.loads(snapshot.read_text(encoding='utf-8')) if snapshot.exists() else {}
+    SOURCE_HEALTH.update(saved.get('source_health',{}))
     articles = saved.get('articles',{})
     # Re-parse saved evidence once per extraction revision; never re-fetch unchanged
     # publisher pages or modify the independent approved SQLite evidence snapshots.
@@ -496,7 +607,7 @@ def _collect(start,end,directory,seeds,backfill,batch_size,discovery_limit,retry
             if row['status']=='access_failed' and (url:=row.get('url') or previous_urls.get(key) or identity_url(key)):
                 queue[key]=url;processed.pop(key);saved.get('article_failures',{}).pop(key,None)
     def checkpoint():
-        saved.update(articles=articles,queue=queue,processed_urls=processed,search_windows=checkpoints)
+        saved.update(articles=articles,queue=queue,processed_urls=processed,search_windows=checkpoints,source_health=SOURCE_HEALTH)
         write_atomic(snapshot,lambda stream:json.dump(saved,stream,ensure_ascii=False))
     explicit = {canonical(url): url for url in seeds}
     audits, urls = [], dict(explicit)
@@ -531,6 +642,8 @@ def _collect(start,end,directory,seeds,backfill,batch_size,discovery_limit,retry
                 for url in links:
                     if source_for(url): urls.setdefault(canonical(url), url)
                 entry={"source": source, "status": "discovery_ok", "count": len(links), 'checkedAt':datetime.now(MYT).isoformat()}
+            except PublisherDeferred:
+                checkpoint();continue
             except (OSError, ValueError, KeyError) as error:
                 entry={"source": source, "status": "discovery_failed", "error": str(error)[:180], 'checkedAt':datetime.now(MYT).isoformat()}
             entry['adapterVersion']=2
@@ -544,7 +657,7 @@ def _collect(start,end,directory,seeds,backfill,batch_size,discovery_limit,retry
     for key, url in pending_urls[:batch_size]:
         source = source_for(url)
         try:
-            article = extract(url, Page(fetch(url, source)))
+            article = extract(url, Page(fetch_article(url, source)))
             if article and article["publication_date"] and start.isoformat() <= article["publication_date"] <= end.isoformat():
                 articles[key] = article
                 status = "stored"
@@ -553,6 +666,8 @@ def _collect(start,end,directory,seeds,backfill,batch_size,discovery_limit,retry
             audits.append({"source": source, "status": status, "url": url})
             processed[key]={'status':status,'url':url,'checkedAt':datetime.now(MYT).isoformat()}
             queue.pop(key,None)
+        except PublisherDeferred:
+            checkpoint();continue
         except (OSError, ValueError) as error:
             audits.append({"source": source, "status": "article_failed", "url": url, "error": str(error)[:180]})
             failures=saved.setdefault('article_failures',{})

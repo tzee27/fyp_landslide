@@ -11,7 +11,7 @@ from contextlib import closing
 from copy import deepcopy
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, urlunsplit, urlencode
 from typing import Literal
 from functools import lru_cache
 
@@ -47,10 +47,12 @@ LEADS = {
         "impacts": "Lane closure towards Cameron Highlands",
         "evidence": [
             {"publisher": "Bernama", "title": "FT185 lane closure on 21 November",
-             "url": "https://web26.bernama.com/en/general/news.php?id=2637660",
+             "url": "https://www.bernama.com/en/general/news.php?id=2637660",
+             "originalUrl": "https://web26.bernama.com/en/general/news.php?id=2637660",
              "classification": "Reported occurrence"},
             {"publisher": "Bernama", "title": "Earlier landslide at the same road section",
-             "url": "https://bernama.com/bm/wilayah/news.php?id=2623906",
+             "url": "https://www.bernama.com/bm/wilayah/news.php?id=2623906",
+             "originalUrl": "https://bernama.com/bm/wilayah/news.php?id=2623906",
              "classification": "Retrospective article"},
         ],
     }
@@ -86,6 +88,18 @@ def connect():
             connection.execute(f"ALTER TABLE reviews ADD COLUMN {column} TEXT")
     connection.commit()
     return connection
+
+
+def clean_article_url(url):
+    """Bernama article routes need only their numeric ID; keep provenance separately."""
+    parsed=urlsplit(url)
+    host=(parsed.hostname or '').lower()
+    ids=parse_qs(parsed.query).get('id',[])
+    if (parsed.scheme in {'http','https'} and not parsed.username and not parsed.password
+            and (host=='bernama.com' or host.endswith('.bernama.com'))
+            and parsed.path.endswith('/news.php') and len(ids)==1 and ids[0].isascii() and ids[0].isdigit()):
+        return urlunsplit((parsed.scheme,'www.bernama.com',parsed.path,urlencode({'id':ids[0]}),''))
+    return url
 
 
 def article_identity(url):
@@ -138,6 +152,7 @@ def available_leads(snapshot):
         if exclusion_reason(event['title'],event.get('description','')): continue
         evidence = [
             {"publisher": item["publisher"], "title": item["title"], "url": item["url"],
+             "originalUrl":item.get('original_url',item['url']),"urlStatus":item.get('url_status','unverified'),
              "classification": "Reported occurrence", "image": item.get("image")} for item in event["evidence"]
         ]
         matching = next((known_urls[article_identity(item["url"])] for item in evidence
@@ -218,6 +233,19 @@ def read_updates():
     pending, reviewed = [], []
     snapshot = collection_snapshot()
     leads = available_leads(snapshot)
+    resolutions=snapshot.get('url_resolutions',{})
+    def display_evidence(lead):
+        # Presentation overlay only: approved snapshots and source provenance stay untouched.
+        lead=deepcopy(lead)
+        for evidence in lead.get('evidence',[]):
+            original=evidence.get('originalUrl') or evidence.get('url','')
+            resolution=resolutions.get(article_identity(original),{})
+            evidence['originalUrl']=original
+            if resolution.get('url_status')=='verified' and resolution.get('display_url'):
+                evidence['url']=resolution['display_url']
+            evidence['url']=clean_article_url(evidence.get('url',''))
+            evidence['urlStatus']=resolution.get('url_status',evidence.get('urlStatus','unverified'))
+        return lead
     for record_id, (_, saved, _) in reviews.items():
         if saved:
             leads[record_id] = json.loads(saved)
@@ -227,6 +255,7 @@ def read_updates():
                 "description": "Original collection evidence is unavailable for this legacy review.",
                 "evidence": [], "provenanceStatus": "legacy-source-unavailable"}
     for record_id, lead in leads.items():
+        lead=display_evidence(lead)
         record = {
             **lead, "id": record_id, "demo": False, "kind": "news-lead",
             "precision": "Reported road section", "coordinates": None, "locator": None,
@@ -264,7 +293,25 @@ def read_updates():
                 "url": str(review.location_evidence), "classification": "Review evidence",
             }],
         })
+    for record in reviewed:
+        record['assessmentAvailability']=assessment_availability(record)
+        record['enrichment']['verificationRequirements']=enrichment_requirements(
+            Review.model_validate_json(reviews[record['id']][0]),
+            record['enrichment'].get('geography',{}))
     return pending, reviewed, snapshot.get("updated_at")
+
+
+def assessment_availability(record):
+    if os.getenv('LANDSLIDE_RESEARCH_PREVIEW') != '1':
+        return {'available':False,'reason':'Saved assessment comparison requires research-preview access.'}
+    if (record.get('evidenceStatus')!='approved' or not record.get('coordinates')
+            or not record.get('occurredAt') or record.get('datePrecision')!='day'
+            or record.get('coordinatePrecision')!='confirmed_point'):
+        return {'available':False,'reason':'A verified occurrence day and confirmed point are required.'}
+    from temporal_national import TEMPORAL_ROOT
+    available=any(p.name[:10]<record['occurredAt'][:10] and (p/'coverage.json').is_file()
+                  for p in TEMPORAL_ROOT.glob('????-??-??-10000'))
+    return {'available':available,'reason':None if available else 'No saved pre-occurrence assessment is available.'}
 
 
 def match_assessment(record):
@@ -369,23 +416,36 @@ def feature_contract():
     return metadata,json.loads(support_path.read_text())
 
 
+def enrichment_requirements(review, geography):
+    requirements=[]
+    if review.coordinate_precision!='confirmed_point':requirements.append('Confirm the exact occurrence coordinates; an approximate locality is not sufficient.')
+    if review.date_precision!='day':requirements.append('Confirm the occurrence date to the exact day.')
+    if not review.distinct_occurrence_reviewed:requirements.append('Confirm this is a distinct occurrence after checking for duplicates.')
+    if review.uncertainty_m is None:requirements.append('Document the coordinate uncertainty radius in metres.')
+    elif review.uncertainty_m>100:requirements.append('Coordinate uncertainty must be at most 100 metres.')
+    if not geography.get('nationalBoundary'):requirements.append('The reviewed point must pass the Malaysia boundary check.')
+    if geography.get('stateAgreement')=='mismatch':requirements.append('Correct the reviewed state or coordinates so they agree.')
+    if len(geography.get('states',[]))>1:requirements.append('Resolve the ambiguous state boundary location.')
+    return requirements
+
+
 def queue_enrichment(record_id,review,connection):
     metadata,_=feature_contract()
     contract={'longitude':review.longitude,'latitude':review.latitude,'date':review.occurrence_date.isoformat(),
               'precision':review.coordinate_precision,'uncertainty':review.uncertainty_m,'datePrecision':review.date_precision,
-              'features':metadata['features'],'model':metadata['artifact_sha256'],'reviewedState':review.reviewed_state}
+              'features':metadata['features'],'model':metadata['artifact_sha256'],'reviewedState':review.reviewed_state,
+              'distinctOccurrenceReviewed':review.distinct_occurrence_reviewed}
     snapshot=connection.execute('SELECT lead_snapshot FROM reviews WHERE id=?',(record_id,)).fetchone()
     reported_state=review.reviewed_state or (json.loads(snapshot[0]).get('state') if snapshot and snapshot[0] else None)
     geography=coordinate_geography(review.longitude,review.latitude,reported_state)
     key=hashlib.sha256(json.dumps(contract,sort_keys=True).encode()).hexdigest()
-    eligible=(review.coordinate_precision=='confirmed_point' and review.date_precision=='day'
-              and review.distinct_occurrence_reviewed and review.uncertainty_m is not None and review.uncertainty_m<=100
-              and geography['nationalBoundary'] and geography['stateAgreement']!='mismatch' and len(geography['states'])<=1)
+    requirements=enrichment_requirements(review,geography)
+    eligible=not requirements
     status='queued' if eligible else 'awaiting verified coordinates/date'
     previous=connection.execute('SELECT cache_key,payload FROM enrichment WHERE id=?',(record_id,)).fetchone()
     if previous and previous[0]==key: return
     payload={'request':contract,'featureOrder':metadata['features'],'features':{},'compatibility':'insufficient coordinate or date precision',
-             'geography':geography,
+             'geography':geography,'verificationRequirements':requirements,
              'futureResearchEligibility':False,'eligibilityReason':'Requires independent duplicate and geographic review under a future protocol'}
     if previous:
         old=json.loads(previous[1]); before=old.get('request',{})
@@ -413,12 +473,15 @@ def extract_incident_environment(payload,project):
     reference=pre_event_reference(request['date'])
     row=pd.DataFrame([{'cell_id':'incident-point','longitude':request['longitude'],'latitude':request['latitude'],
                        **{name:payload.get('features',{}).get(name,{}).get('value',np.nan) for name in names}}])
-    errors={}; root=Path(__file__).resolve().parent
+    errors={}; missing_reasons={}; root=Path(__file__).resolve().parent
     def run(label,fields,fn):
         if all(pd.notna(row.at[0,n]) for n in fields): return
         existing={n:row.at[0,n] for n in names if pd.notna(row.at[0,n])}
         try: fn()
-        except Exception as error: errors[label]=str(error)[:240]
+        except Exception as error:
+            errors[label]=str(error)[:240]
+            for name in fields:
+                if pd.isna(row.at[0,name]):missing_reasons[name]=label+': '+errors[label]
         finally:
             for n,value in existing.items(): row.at[0,n]=value
     def network():
@@ -452,7 +515,7 @@ def extract_incident_environment(payload,project):
         value=row.at[0,name]; value=float(value) if pd.notna(value) and np.isfinite(value) else None
         provenance=feature_provenance(name,reference)
         features[name]=payload.get('features',{}).get(name) if payload.get('features',{}).get(name,{}).get('value') is not None else {'value':value,**provenance,'extractedAt':at,'availability':'available' if value is not None else 'missing',
-                        'missingReason':None if value is not None else 'Source unavailable or no valid sample; see component errors'}
+                        'missingReason':None if value is not None else missing_reasons.get(name,'Source returned no valid sample at the reviewed point and reference period.')}
     missing=[n for n in names if features[n]['value'] is None]
     outside=[n for n in names if features[n]['value'] is not None and not support['minimum'][n]<=features[n]['value']<=support['maximum'][n]]
     payload.update(features=features,featureOrder=names,missingFeatures=missing,outOfRangeFeatures=outside,
@@ -481,10 +544,17 @@ def feature_provenance(name,reference):
 
 
 def enrichment_step(project=None):
-    if not DATABASE.exists(): return False
+    # Missing configuration is not a source failure and must not consume retries.
+    if not project or not DATABASE.exists(): return False
     now=datetime.now(UTC); stale=(now-timedelta(hours=2)).isoformat(); retry=(now-timedelta(hours=6)).isoformat()
     with closing(connect()) as connection,connection:
         connection.execute('BEGIN IMMEDIATE')
+        for record_id,raw in connection.execute("SELECT id,payload FROM enrichment WHERE status='source unavailable'").fetchall():
+            previous=json.loads(raw)
+            if previous.get('lastError')=='EARTH_ENGINE_PROJECT is not configured for enrichment':
+                previous.pop('lastError',None)
+                connection.execute("UPDATE enrichment SET status='queued',attempts=0,payload=?,updated_at=? WHERE id=?",
+                                   (json.dumps(previous),now.isoformat(),record_id))
         job=connection.execute("SELECT id,cache_key,payload,attempts FROM enrichment WHERE attempts<3 AND (status='queued' OR (status='extracting' AND updated_at<?) OR (status IN ('partial','failed','source unavailable') AND updated_at<?)) LIMIT 1",(stale,retry)).fetchone()
         if not job:return False
         record_id,key,raw,attempts=job
@@ -566,6 +636,9 @@ def incident_assessment(record_id: str):
         raise HTTPException(404,'Research preview disabled.')
     record=next((r for r in read_updates()[1] if r['id']==record_id),None)
     if record is None: raise HTTPException(404,'Reviewed incident not found.')
+    availability=assessment_availability(record)
+    if not availability['available']:
+        return {'status':'unavailable','reason':availability['reason']}
     return match_assessment(record)
 
 
@@ -616,6 +689,11 @@ def decide_evidence(record_id:str,decision:EvidenceDecision,request:Request):
 def approve_review(record_id: str, review: Review, request: Request):
     authorize_reviewer(request)
     lead = available_leads(collection_snapshot()).get(record_id)
+    if request.method=='PUT':
+        with closing(connect()) as connection:
+            saved=connection.execute('SELECT lead_snapshot FROM reviews WHERE id=?',(record_id,)).fetchone()
+        if not saved:raise HTTPException(404,'Approved incident not found')
+        if saved[0]:lead=json.loads(saved[0])
     if lead is None:
         raise HTTPException(404, "Update report not found.")
     if (

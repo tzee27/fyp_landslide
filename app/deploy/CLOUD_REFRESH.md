@@ -1,5 +1,11 @@
 # Cloud refresh deployment
 
+## Local research Explorer (2 December 2026)
+
+Stop the existing development process and run `npm.cmd run dev` from `app/frontend`. The loopback-only launcher now defaults `LANDSLIDE_RESEARCH_PREVIEW=1` for its backend; an explicit `0` still disables access. It rejects reuse of an older or research-disabled backend when research access is requested. The Explorer defaults to the latest eligible temporal export and polls validated date discovery every minute; historical selection does not reload the page. Static exports remain available through their existing API and research comparisons.
+
+Hosted research still requires the private Worker/schema deployment, dedicated `RESEARCH_TOKEN`, seeded private history and `ENABLE_RESEARCH_REFRESH=true` described below. Set `LANDSLIDE_RESEARCH_PREVIEW=1` only on an access-controlled research FastAPI deployment, together with `CLOUD_REFRESH_URL` and server-side `RESEARCH_TOKEN`. The flag is not internet authentication. Environmental publication, private synchronisation and successful susceptibility generation are separate events. A failed inference attempt retains the last successful assessment and generation timestamp. No hosted deployment or scheduled research run was performed by this Explorer change.
+
 ## What runs where
 
 Cloudflare Worker `landslide-collector-test` owns a UTC Cron Trigger and the existing `landslide-test-db` D1 binding. Its production entry point is https://landslide-collector-test.limtzejiun.workers.dev . One five-minute trigger claims work for each six-hour UTC window. Successful tasks run once per window. Failed or abandoned tasks can be claimed again. D1 stores attempts, source-check results, report changes, immutable snapshot releases and small compressed objects. Read job history at `/api/refresh-status`, current publication at `/api/publication` and unverified incident leads at `/api/reports`.

@@ -421,13 +421,18 @@ def refresh_latest(project, candidate_artifact):
     status_path = TEMPORAL_ROOT/'refresh.json'
     with refresh_lock():
         started = datetime.now(UTC).isoformat()
-        atomic_json(status_path, {'state':'processing','attemptedAt':started})
+        try:
+            previous_status=json.loads(status_path.read_text())
+        except (OSError,ValueError):
+            previous_status={}
+        retained={k:previous_status[k] for k in ('lastSuccessfulGeneration','assessmentDate','modelVersion') if k in previous_status}
+        atomic_json(status_path, {**retained,'state':'processing','attemptedAt':started})
         try:
             result = _refresh_latest(project, candidate_artifact)
         except Exception as error:
             message = str(error)
             state = 'configuration-blocked' if any(k in message.lower() for k in ('permission','credential','unauthorized','forbidden')) else 'failed'
-            atomic_json(status_path, {'state':state,'attemptedAt':started,'error':type(error).__name__+': '+message[:250]})
+            atomic_json(status_path, {**retained,'state':state,'attemptedAt':started,'error':type(error).__name__+': '+message[:250]})
             raise
         atomic_json(status_path, {'state':'completed' if result.get('completedAt','') >= started else 'no-change',
             'attemptedAt':started,'finishedAt':datetime.now(UTC).isoformat(),

@@ -1,51 +1,46 @@
+import {evidenceLabel} from "../services/measurementLabels";
+import {cleanArticleUrl} from '../services/api';
+import ModelImpact from "../components/ModelImpact";
 import {CloudRefresh} from "../components/CloudRefresh";
 import { useEffect, useMemo, useState } from "react";
-import {apiGet} from "../services/api";
+
 import type {Incident} from "../types";
 import { useSearchParams } from "react-router-dom";
-import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowUpRight, RefreshCw, Search } from "lucide-react";
 import { isDemo, useData } from "../app/DataProvider";
 import { PageHeader, DemoNote, DataGate } from "../components/Common";
 import { kindLabels } from "../mocks/data";
 import TerrainMap from "../components/TerrainMap";
-import IncidentReview, {EvidenceDecision} from "../components/IncidentReview";
+import IncidentReview, {EvidenceDecision, IncidentEnvironment} from "../components/IncidentReview";
 import { occurrenceNewestFirst } from "../services/incidentDates";
 export default function Incidents() {
-  const { data, refresh, loading } = useData();
+  const { data, refreshIncidents:refresh, incidentsLoading:loading, incidentsError } = useData();
   const [params, setParams] = useSearchParams();
   const reviewing = !isDemo && params.get("tab") === "updates";
   const [state, setState] = useState("All states"),
-    [kind, setKind] = useState("All record types"),
     [search, setSearch] = useState(""),
     [from, setFrom] = useState(""),
     [to, setTo] = useState("");
-  const [extra,setExtra]=useState<Record<string,string>>({});
-  const [matches,setMatches]=useState<Record<string,Record<string,string|number|null>>>({});
-  useEffect(()=>{if(isDemo)return;const controller=new AbortController();apiGet<typeof matches>('/api/incident-assessments',controller.signal).then(setMatches).catch(()=>{});return()=>controller.abort();},[data]);
-  const filterValue=(i:Incident,key:string)=>['category','support','monitoring'].includes(key)?String(matches[i.id]?.[key==='support'?'status':key]||'Not matched'):incidentFilter(i,key);
+  const actionablePending=useMemo(()=>(data?.pendingUpdates??[]).filter(i=>!['duplicate','rejected','approved'].includes(i.evidenceStatus??'')),[data?.pendingUpdates]);
+  const pendingCount=actionablePending.length;
+  function clearFilters(){setState("All states");setSearch("");setFrom("");setTo("");}
+  useEffect(()=>{clearFilters();},[reviewing]);
   const all = useMemo(
-    () => [...((reviewing ? data?.pendingUpdates : data?.incidents) ?? [])].sort(occurrenceNewestFirst),
-    [data, reviewing],
+    () => [...((reviewing ? actionablePending : data?.incidents) ?? [])].sort(occurrenceNewestFirst),
+    [data?.incidents, actionablePending, reviewing],
   );
   function showSection(updates: boolean, id?: string) {
-    setState("All states");
-    setKind("All record types");
-    setSearch("");
-    setFrom("");
-    setTo("");
-    setParams({ ...(updates ? { tab: "updates" } : {}), ...(id ? { id } : {}) });
+    clearFilters();
+    setParams(previous=>{const next=new URLSearchParams(previous);next.delete('id');next.delete('tab');if(updates)next.set('tab','updates');if(id)next.set('id',id);return next;});
   }
-  const kinds = [...new Set(all.map((i) => i.kind))];
   const filtered = all.filter(
     (i) => {
       const date = i.occurredAt ?? i.reportedAt ?? "";
       return (
         (state === "All states" || i.state === state) &&
-        (kind === "All record types" || i.kind === kind) &&
         (!from || date >= from) &&
         (!to || (date !== "" && date <= to)) &&
-        Object.entries(extra).every(([key,value])=>!value||filterValue(i,key)===value) &&
-        [i.title, i.locality, i.district, i.inventory?.source, ...i.evidence.map((e) => e.publisher)]
+        [i.title, i.id, i.inventory?.sourceRecordId, i.locality, i.district, i.state]
           .join(" ")
           .toLowerCase()
           .includes(search.toLowerCase())
@@ -62,22 +57,23 @@ export default function Incidents() {
         description="Occurrences, reports and evidence. A distinction that matters."
       />
       <div className="filterbar incident-toolbar">
-        {!isDemo && <nav aria-label="Incident Monitor sections">
+        {!isDemo && <nav className="incident-tabs" aria-label="Incident Monitor sections">
         <button type="button" aria-pressed={!reviewing} onClick={() => showSection(false)}>Report Notebook</button>
         <button type="button" aria-pressed={reviewing} onClick={() => showSection(true)}>
-          Updates to review ({data?.pendingUpdates?.length ?? 0})
+          Updates to review ({pendingCount})
         </button>
         </nav>}
         <button className="incident-reload" onClick={refresh} disabled={loading}>
           <RefreshCw size={14} /> Reload data
         </button>
       </div>
+      {incidentsError&&<p role="status">{incidentsError}{data ? ' Showing the last loaded records.' : ''}</p>}
       <DemoNote>
         {isDemo
           ? "Demonstration notebook with synthetic records."
           : reviewing
             ? "Sourced landslide leads awaiting occurrence, location and duplicate review."
-            : "Historical inventory and reviewed additions. New inventory records are excluded from model training."}
+            : "Historical inventory candidates and reviewed additions."}
       </DemoNote>
       <div className="collector-strip">
         <span>
@@ -85,25 +81,21 @@ export default function Incidents() {
             ? new Date(data.collectionUpdatedAt).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur" })
             : "Not available"}</b>
         </span>
-        <span>
-          {reviewing ? "Latest reported occurrence" : "Latest occurrence date"} <b>{all[0]?.occurredAt ?? "Not available"}</b>
-        </span>
-        <span>
-          Duplicate screening <b>{isDemo ? "Demo" : "Curated review status"}</b>
-        </span>
-        <span>
-          {isDemo ? "Demo records" : reviewing ? "Pending updates" : "Notebook records"} <b>{all.length}</b>
-        </span>
+        <span>Historical candidates <b>{data?.collectionSummary?.historicalCandidates??data?.incidents.filter(i=>i.kind!=="new-inventory").length??0}</b></span>
+        <span>Pending review <b>{pendingCount}</b></span>
+        <span>Approved additions <b>{data?.collectionSummary?.approvedIncidents??0}</b></span>
       </div>
       <div className="filterbar incident-filters">
-        {['year','month','district','source','review','precision','enrichment','compatibility','category','support','monitoring'].map(key=><label key={key}>{key}<select value={extra[key]||''} onChange={e=>setExtra({...extra,[key]:e.target.value})}><option value="">All</option>{[...new Set(all.map(i=>filterValue(i,key)).filter(Boolean))].sort().map(value=><option key={value}>{value}</option>)}</select></label>)}
-        <label>
-          Find a report
+        <label className="incident-search">
+          Search reports
+          <span className="incident-search-input">
+          <Search size={18} aria-hidden="true" />
           <input
-            placeholder="Locality, district or source"
+            placeholder="Title, record ID, locality, district or state"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          </span>
         </label>
         <label>
           State
@@ -114,34 +106,11 @@ export default function Incidents() {
             ))}
           </select>
         </label>
-        <label>
-          Record type
-          <select value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option>All record types</option>
-            {kinds.map((key) => (
-              <option value={key} key={key}>
-                {kindLabels[key]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Record date from
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <label>
-          Record date to
-          <input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
+        <label>Date from<input type="date" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label>
+        <label>Date to<input type="date" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></label>
+        <button type="button" onClick={clearFilters}>Clear filters</button>
       </div>
+      {!isDemo&&<ModelImpact/>}
       <DataGate>
         <div className="incidents-grid">
           <section className="incident-list">
@@ -154,14 +123,7 @@ export default function Incidents() {
                 <h3>No matching reports</h3>
                 <p>Try a broader date range or another location.</p>
                 <button
-                  onClick={() => {
-                    setState("All states");
-                    setKind("All record types");
-                    setSearch("");
-                    setFrom("");
-                    setTo("");
-                    setExtra({});
-                  }}
+                  onClick={clearFilters}
                 >
                   Clear filters
                 </button>
@@ -172,7 +134,7 @@ export default function Incidents() {
                   className={
                     "incident-item " + (selected?.id === i.id ? "selected" : "")
                   }
-                  onClick={() => setParams({ ...(reviewing ? { tab: "updates" } : {}), id: i.id })}
+                  onClick={() => setParams(previous=>{const next=new URLSearchParams(previous);next.set('id',i.id);return next;})}
                   key={i.id}
                 >
                   <div className="incident-item-meta">
@@ -193,7 +155,7 @@ export default function Incidents() {
             )}
           </section>
           {selected && (
-            <article className="incident-detail">
+            <article key={selected.id} className="incident-detail" aria-label="Selected incident details">
               <span className="eyebrow">
                 RECORD / {selected.id.toUpperCase()}
               </span>
@@ -208,19 +170,22 @@ export default function Incidents() {
                 )}
               </div>
               <p>{selected.description}</p>
-              <IncidentEnvironment key={selected.id} record={selected}/>
-              {!!selected.historicalDuplicateCandidates?.length&&<p>Possible historical duplicates: {selected.historicalDuplicateCandidates.map(r=>r.id+' ('+r.reason+')').join('; ')}. Review before approving a distinct occurrence.</p>}
+              <p>{[selected.locality,selected.district,selected.state].filter(Boolean).join(', ')}</p>
+              {reviewing&&<p className="verification-note">{!selected.coordinates&&'Verified coordinates are required. '}{!selected.occurredAt&&'Occurrence date is unresolved. '}Review source evidence and distinctness before approval.</p>}
+              <IncidentEnvironment key={'environment-'+selected.id} record={selected}/>
+              {!!selected.historicalDuplicateCandidates?.length&&<p>Possible historical duplicates: {selected.historicalDuplicateCandidates.map(r=>r.id+' ('+evidenceLabel(r.reason)+')').join('; ')}. Review before approving a distinct occurrence.</p>}
               {selected.sourceImage && (
                 <figure className="incident-source-image" key={selected.sourceImage.url}>
-                  <a href={selected.sourceImage.articleUrl} target="_blank" rel="noreferrer">
-                    <img src={selected.sourceImage.url} alt={selected.sourceImage.credit}
-                      onError={(event) => { const figure = event.currentTarget.closest("figure"); if (figure) figure.hidden = true; }} />
+                  <a href={cleanArticleUrl(selected.sourceImage.articleUrl)} target="_blank" rel="noreferrer">
+                    <img src={selected.sourceImage.url} alt={selected.sourceImage.credit} loading="lazy" decoding="async"
+                      onError={(event) => { event.currentTarget.hidden=true;const fallback=event.currentTarget.closest('figure')?.querySelector<HTMLElement>('[data-image-unavailable]');if(fallback)fallback.hidden=false; }} />
                   </a>
                   <figcaption>{selected.sourceImage.credit}</figcaption>
+                  <p data-image-unavailable hidden>Publisher image unavailable. Stored report details and evidence remain available below.</p>
                 </figure>
               )}
               {selected.locator && <TerrainMap
-                key={selected.id}
+                key={'map-'+selected.id}
                 compact
                 incidents={[selected]}
                 showZones={false}
@@ -253,13 +218,13 @@ export default function Incidents() {
                 </div>
                 <div>
                   <dt>Location precision</dt>
-                  <dd>{selected.precision}</dd>
+                  <dd>{evidenceLabel(selected.coordinatePrecision||selected.precision)}{selected.uncertaintyMetres!=null&&` · uncertainty ${selected.uncertaintyMetres} m`}</dd>
                 </div>
                 <div>
                   <dt>Candidate coordinates</dt>
                   <dd>
                     {selected.coordinates
-                      ? selected.coordinates.join(", ")
+                      ? `${selected.coordinates[1].toFixed(5)}° N, ${selected.coordinates[0].toFixed(5)}° E`
                       : "Not available"}
                   </dd>
                 </div>
@@ -268,17 +233,13 @@ export default function Incidents() {
                   <dd>{selected.impacts}</dd>
                 </div>
                 <div>
-                  <dt>First seen / last updated</dt>
-                  <dd>Not connected</dd>
-                </div>
-                <div>
                   <dt>Research model-use status</dt>
-                  <dd>{selected.inventory?.modelUseStatus.replaceAll("_", " ") ?? (selected.demo ? "Demonstration data" : "Excluded from model training")}</dd>
+                  <dd>{(selected.inventory?.modelUseStatus && evidenceLabel(selected.inventory.modelUseStatus)) ?? (selected.demo ? "Demonstration data" : "Excluded from model training")}</dd>
                 </div>
                 {selected.inventory && <>
-                  <div><dt>Source record</dt><dd>{selected.inventory.sourceRecordId}</dd></div>
-                  <div><dt>Curation status</dt><dd>{selected.inventory.curationStatus.replaceAll("_", " ")}</dd></div>
-                  <div><dt>Coordinate status</dt><dd>{selected.inventory.coordinateStatus.replaceAll("_", " ")}</dd></div>
+                  <div><dt>Source</dt><dd>{selected.inventory.source}</dd></div><div><dt>Source record</dt><dd>{selected.inventory.sourceRecordId}</dd></div>
+                  <div><dt>Curation status</dt><dd>{evidenceLabel(selected.inventory.curationStatus)}</dd></div>
+                  <div><dt>Coordinate status</dt><dd>{evidenceLabel(selected.inventory.coordinateStatus)}</dd></div>
                   <div><dt>Verified unique event</dt><dd>{selected.inventory.verifiedUniqueEvent ? "Yes" : "No"}</dd></div>
                 </>}
               </dl>
@@ -292,12 +253,15 @@ export default function Incidents() {
                     </div>
                     <p>{e.title}</p>
                     {e.url ? (
-                      <a href={e.url} target="_blank" rel="noreferrer">
+                      <a href={cleanArticleUrl(e.url)} target="_blank" rel="noreferrer">
                         Original report <ArrowUpRight size={13} />
                       </a>
                     ) : (
                       <small>Original article URL awaiting verification</small>
                     )}
+                    <a href={'https://www.google.com/search?q='+encodeURIComponent(e.title+(e.publisher==='Bernama'?' site:bernama.com':''))} target="_blank" rel="noreferrer">Search report title <ArrowUpRight size={13}/></a>
+                    {e.urlStatus==='unavailable'&&<small>Publisher could not be reached when checked. Use the title search if the report link fails.</small>}
+                    {(e.originalUrl||e.url)&&(e.originalUrl||e.url)!==cleanArticleUrl(e.url||'')&&<details><summary>Original evidence URL</summary><code>{e.originalUrl||e.url}</code></details>}
                   </div>
                 ))
               ) : (
@@ -306,7 +270,7 @@ export default function Incidents() {
                 </p>
               )}
               {selected.reviewNotes && <p><strong>Review notes</strong> {selected.reviewNotes}</p>}
-              {reviewing && <IncidentReview key={selected.id} record={selected} onApproved={() => {
+              {(reviewing||selected.kind==='new-inventory') && <IncidentReview key={'review-'+selected.id} record={selected} onApproved={() => {
                 refresh();
                 showSection(false, selected.id);
               }} />}
@@ -321,25 +285,3 @@ export default function Incidents() {
   );
 }
 
-function incidentFilter(i:Incident,key:string){
-  const day=i.occurredAt||'';
-  return ({year:day.slice(0,4),month:day.slice(5,7),district:i.district,source:i.inventory?.source||i.evidence[0]?.publisher||'',
-    review:i.evidenceStatus||i.verificationStatus||'historical curation',precision:i.coordinatePrecision||i.precision,
-    enrichment:i.enrichment?.status||'not requested',compatibility:i.enrichment?.compatibility||'monitoring only'} as Record<string,string>)[key]||'';
-}
-
-function IncidentEnvironment({record}:{record:Incident}){
-  const [assessment,setAssessment]=useState<Record<string,string|number|null>>(),[error,setError]=useState('');
-  useEffect(()=>{if(record.kind!=='new-inventory')return;const controller=new AbortController();
-    apiGet<Record<string,string|number|null>>('/api/incident-updates/'+encodeURIComponent(record.id)+'/assessment',controller.signal).then(setAssessment).catch(()=>{if(!controller.signal.aborted)setError('Assessment matching requires the restricted research preview.');});return()=>controller.abort();},[record.id,record.kind]);
-  const env=record.enrichment;
-  return <section><h3>Environmental and assessment monitoring</h3><p>Evidence: {record.evidenceStatus||record.inventory?.curationStatus||'Pending review'}. Enrichment: {env?.status||'Not requested'}.</p>
-    {env?.compatibility&&<p>Compatibility: {env.compatibility}. Completeness: {((env.completeness||0)*100).toFixed(1)}%. {env.sampling}</p>}
-    {env?.observationEndExclusive&&<p>Pre-event observation cutoff (exclusive): {env.observationEndExclusive}. Current conditions are not mixed with these values.</p>}
-    {!!env?.missingFeatures?.length&&<p>Missing: {env.missingFeatures.join(', ')}</p>}{!!env?.outOfRangeFeatures?.length&&<p>Outside development ranges: {env.outOfRangeFeatures.join(', ')}</p>}
-    {env?.lastError&&<p>{env.lastError}</p>}
-    {env?.features&&<details><summary>Pre-event environmental values and sources</summary><table><thead><tr><th>Feature</th><th>Value</th><th>Source / period</th></tr></thead><tbody>{Object.entries(env.features).map(([name,f])=><tr key={name}><td>{name}</td><td>{f.value===null?'Unavailable':f.value.toPrecision(5)} {f.unit}</td><td>{f.source} · {f.sourceVersion}<br/>{Object.values(f.window).join(' to ')}</td></tr>)}</tbody></table></details>}
-    {assessment&&<><dl className="details-list">{['status','assessmentDate','ageDays','ageLimitation','monitoring','modelVersion','category','margin','inputCutoff','assessmentCompletedAt'].map(key=><div key={key}><dt>{key}</dt><dd>{assessment[key]??'Unavailable'}</dd></div>)}</dl>{assessment.explorerUrl&&<a href={String(assessment.explorerUrl)}>Open matching assessment in Explorer</a>}<p>A supported decision margin is not a calibrated probability. Moderate denotes the presentation band near the decision boundary.</p></>}
-    {error&&<p>{error}</p>}<p>Approved incidents remain excluded from frozen model training. Adding an incident does not alter its grid-cell susceptibility.</p>
-  </section>;
-}

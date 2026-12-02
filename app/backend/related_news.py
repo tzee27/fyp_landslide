@@ -10,6 +10,7 @@ from urllib.parse import urlencode, urljoin
 from fastapi import APIRouter
 
 from collect_landslides import MYT, SOURCES, Page, canonical, fetch, gdelt, parse_date, source_for
+from incident_updates import clean_article_url
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -48,7 +49,7 @@ def read_article(url, today):
         photo = re.fullmatch(r"https://(?:[\w-]+\.)*bernama\.com/storage/photos/([a-f0-9]{40})(?:-medium)?", image, re.I)
         if photo:
             image = f"https://web14.bernama.com/storage/photos/{photo[1]}"
-    return {"title": title, "url": url, "publisher": source, "date": published.isoformat(), "image": image,
+    return {"title": title, "url": clean_article_url(url), "originalUrl": url, "publisher": source, "date": published.isoformat(), "image": image,
             "credit": f"Article image via {source}" if image else None}
 
 

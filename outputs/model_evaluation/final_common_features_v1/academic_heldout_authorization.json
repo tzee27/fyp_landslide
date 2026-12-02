@@ -1,0 +1,15 @@
+{
+  "protocol": "frozen-26-svm-one-time-academic-holdout-v1",
+  "model_sha256": "d4b2561b1357ab2d4a085736e8b25daf06ac9dbf4d0dc22e43a94746557aa3da",
+  "approved": true,
+  "approved_at": "2026-12-01T20:54:48.349221+00:00",
+  "user_authorization": "I explicitly authorise the prepared academic evaluation protocol: frozen-26-svm-one-time-academic-holdout-v1. Execute the existing one-time independent evaluation on the original 642 temporal held-out observations. No retraining, tuning, replacement, promotion or operational gate change.",
+  "protected_input_sha256": {
+    "C:\\landslide_fyp\\outputs\\model_evaluation\\modis_replacement_candidate\\temporal_linear_svm_candidate.joblib": "d4b2561b1357ab2d4a085736e8b25daf06ac9dbf4d0dc22e43a94746557aa3da",
+    "C:\\landslide_fyp\\data\\processed\\features\\temporal_network_2022_development.csv": "7da1393f9d138170f9e8187b74663c89eea94d56dc1a3a330aa2c69a8a638c92",
+    "C:\\landslide_fyp\\outputs\\model_evaluation\\spatial_partition_manifest.csv": "aebb5874cc79119ec08be325b106fc2ebbd4e3dd6fb0ba452df8e7b6dc836b99",
+    "C:\\landslide_fyp\\data\\processed\\modelling\\temporal_model_dataset.csv": "ba2ff77c0d1c576998af11a33d327cbc4d9855e1ed1764c8a303acb12e04cdfa",
+    "C:\\landslide_fyp\\data\\processed\\modelling\\static_model_dataset.csv": "f35ce31e604390be1768b6ad6c37ad56b5881d5e40281c055de06103491110ff",
+    "C:\\landslide_fyp\\outputs\\model_evaluation\\modis_replacement_candidate\\development_support.json": "f80ca7cc901e0eb6984b9d32c99c2e3c3078f260461b182fc398ae60bc8639f4"
+  }
+}

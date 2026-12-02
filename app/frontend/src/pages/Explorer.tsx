@@ -21,20 +21,19 @@ import { environmentLayers } from "../services/environmentLayers";
 
 import {imageUrl,names,palettes,useCoverCatalog,usePreview} from "../services/coverCatalog";
 import {useMapDates, type MapDates} from "../hooks/useMapDates";
+import {measurements, measurementGroups, measurementLabel, measurementValue} from "../services/measurementLabels";
 import coverClasses from "../services/landCoverClasses.json";
 
 import {nearbyEnvironment} from "../services/nearbyEnvironment";
 
 function Measurements({values}:{values:Record<string,unknown>}){
-  return <dl className="details-list">{Object.entries(values).filter(([,v])=>
-    typeof v==="number"?Number.isFinite(v):typeof v==="string" && v.trim().length>0
-  ).map(([name,v])=>{
-    const label=name.replaceAll("_"," ");
-    const cover=name==="landcover_pre_event_class"?coverClasses.find(c=>c.code===Number(v)):undefined;
-    return <div key={name}><dt>{label}</dt><dd>{cover?.name ?? (typeof v==="number"?v.toLocaleString("en-MY",{maximumSignificantDigits:5}):String(v))}</dd></div>;
-  })}</dl>;
-}
-export default function Explorer() {
+  return <div className="measurement-groups">{measurementGroups.map(group=>{
+    const entries=Object.entries(values).filter(([name])=>measurements[name]?.group===group);
+    return entries.length>0 && <section key={group}><h3>{group}</h3><dl className="details-list">{entries.map(([name,value])=>
+      <div key={name}><dt>{measurementLabel(name)}</dt><dd>{name==='landcover_pre_event_class' ? coverClasses.find(c=>c.code===Number(value))?.name ?? measurementValue(value) : measurementValue(value)}</dd></div>
+    )}</dl></section>;
+  })}</div>;
+}export default function Explorer() {
   const { data } = useData();
 
   const params=new URLSearchParams(location.search);
@@ -88,24 +87,12 @@ export default function Explorer() {
   const searchResults = search.trim()
     ? locations.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 8)
     : [];
-  const researchParams = new URLSearchParams(window.location.search);
-  const researchEnabled = import.meta.env.DEV && !isDemo;
-  const researchPreview = researchEnabled && researchParams.get("preview") === "temporal";
-  const requestedDate = researchParams.get("assessment") ?? "";
-  const researchDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : "";
-  const [researchOptions, setResearchOptions] = useState<string[]>([]);
-  useEffect(() => {
-    if (!researchEnabled) return;
-    const controller = new AbortController();
-    void Promise.allSettled(["latest", "2023-01-01"].map(async (option) => {
-      await apiGet(`/api/national-static/10000/coverage?preview=true${option === "latest" ? "" : `&assessment=${option}`}`, controller.signal);
-      return option;
-    })).then(results => {
-      if (!controller.signal.aborted) setResearchOptions(results.flatMap(r => r.status === "fulfilled" ? [r.value] : []));
-    });
-    return () => controller.abort();
-  }, [researchEnabled]);
-  const nationwide = useNationalAssessment(!isDemo, national, viewport, researchPreview, researchDate);
+  const researchPreview = !isDemo;
+  const [assessmentMode,setAssessmentMode]=useState<'latest'|'historical'>(params.get('assessment')?'historical':'latest');
+  const [historicalDate,setHistoricalDate]=useState(params.get('assessment')??'');
+  const researchDate=assessmentMode==='historical'?historicalDate:'';
+  const nationwide = useNationalAssessment(!isDemo && (assessmentMode==='latest'||!!historicalDate), national, viewport, researchPreview, researchDate);
+  useEffect(()=>{setSelection(null);setNationalCell(null);},[assessmentMode,researchDate,nationwide.assessment?.assessment.assessmentDate]);
   const assessment = nationwide.assessment;
   const [nearby,setNearby]=useState<Awaited<ReturnType<typeof nearbyEnvironment>>>();
   const [sampleError,setSampleError]=useState(false);
@@ -115,7 +102,7 @@ export default function Explorer() {
   useEffect(() => {
     setNationalCell(null);
     setCellError(false);
-    if (!national || !selectedCellId || !selectedTile) return;
+    if (!national || !selectedCellId || !selectedTile || !assessment) return;
     const controller = new AbortController();
     apiGet<StaticAssessment["features"][number]>(
       `/api/national-static/${nationwide.resolution}/tiles/${selectedTile}/cells/${selectedCellId}${researchPreview ? `?preview=true&assessment=${assessment?.assessment.assessmentDate ?? researchDate}&model_version=${assessment?.assessment.modelVersion ?? ""}` : ""}`, controller.signal,
@@ -146,8 +133,8 @@ export default function Explorer() {
         {isDemo
           ? "Coloured rectangles show synthetic demonstration patches. Hollow circles indicate approximate area locators."
           : hasScores ? "The map displays relative SVM margins. These are not calibrated probabilities."
-            : !showsAssessment ? "Points show historical inventory candidates."
-            : "Model-generated susceptibility is unavailable."}
+            : !showsAssessment ? "Points show historical candidates and approved new incidents."
+            : nationwide.error || "Loading the completed temporal research assessment…"}
       </DemoNote>
       {!isDemo && <CloudRefresh assessmentDate={assessment?.assessment.assessmentDate} research={researchPreview}/>}
       <DataGate>
@@ -232,20 +219,22 @@ export default function Explorer() {
                 </button>
               </div>
               <h4>Model assessment</h4>
-              {(researchOptions.length > 0 || researchPreview) && <label>Assessment
-                <select value={researchPreview ? researchDate || "latest" : "static"} onChange={event => {
-                  const url = new URL(window.location.href);
-                  url.searchParams.delete("preview");
-                  url.searchParams.delete("assessment");
-                  if (event.target.value !== "static") url.searchParams.set("preview", "temporal");
-                  if (event.target.value === "2023-01-01") url.searchParams.set("assessment", event.target.value);
-                  window.location.assign(url.href);
+              {!isDemo&&<><label>Assessment
+                <select value={assessmentMode} onChange={event=>{
+                  const mode=event.target.value as 'latest'|'historical';
+                  if(mode==='historical'&&!historicalDate)setHistoricalDate(nationwide.dates[0]??'');
+                  setAssessmentMode(mode);setSelection(null);setNationalCell(null);
                 }}>
-                  <option value="static">Static susceptibility</option>
-                  {researchOptions.includes("2023-01-01") && <option value="2023-01-01">Historical temporal susceptibility</option>}
-                  {researchOptions.includes("latest") && <option value="latest">Latest temporal susceptibility</option>}
+                  <option value="latest">Latest susceptibility</option>
+                  <option value="historical" disabled={!nationwide.dates.length}>Historical susceptibility</option>
                 </select>
-              </label>}
+              </label>
+              {assessmentMode==='historical'&&<label>Assessment date<select value={historicalDate} onChange={e=>setHistoricalDate(e.target.value)}>
+                <option value="" disabled>Select a completed assessment</option>
+                {nationwide.dates.map(day=><option key={day} value={day}>{day}</option>)}
+              </select></label>}
+              {nationwide.error&&<p role="status">{nationwide.error}{assessment?' Showing the last successfully loaded temporal assessment.':''}</p>}
+              </>}
               <label className="check-row">
                 <input
                   type="checkbox"
@@ -272,14 +261,14 @@ export default function Explorer() {
                   onChange={(e) => setOpacity(+e.target.value)}
                 />
               </label>}
-              <h4>Historical landslides</h4>
+              <h4>Landslide inventory</h4>
               <label className="check-row">
                 <input
                   type="checkbox"
                   checked={records}
                   onChange={(e) => setRecords(e.target.checked)}
                 />
-                {isDemo ? "Demonstration records" : "Malaysia inventory (historical candidates)"}
+                {isDemo ? "Demonstration records" : "Historical candidates and approved additions"}
               </label>
               {records&&slider("inventory","Inventory")}
               {available.length>0 && <h4>Environmental overlays</h4>}
@@ -308,8 +297,8 @@ export default function Explorer() {
               {selection.incident && <p><span className="tag">{kindLabels[selection.incident.kind]}</span> <Link className="text-link" to={"/incidents?id="+selection.incident.id}>Read record and evidence ↗</Link></p>}
               {cell ? <>
                 <p>{cell.properties.score!==null ? susceptibilityLevel(cell.properties.score)+" · SVM margin "+cell.properties.score.toFixed(4) : "supportStatus" in cell.properties && cell.properties.supportStatus === "severe_ood" ? "Not assessed · environmental predictors exceed the model’s development support limits." : "Not assessed · incomplete environmental predictors."}</p>
-                {cell.properties.score===null && cell.properties.missing.length>0 && <p className="microcopy">Inputs preventing a score · {cell.properties.missing.map(name=>name.replaceAll("_"," ")).join(", ")}</p>}
-                <small>Assessment cell sample · {assessment?.assessment.assessmentDate ?? "January 2023"}</small>
+                {cell.properties.score===null && cell.properties.missing.length>0 && <p className="microcopy">Inputs preventing a score · {cell.properties.missing.map(measurementLabel).join(", ")}</p>}
+                <small>Assessment cell sample · {assessment?.assessment.assessmentDate ?? "Unavailable"}</small>
                 <Measurements values={cell.properties.environment}/>
               </> : isDemo ? selection.category && <p>Synthetic susceptibility · {selection.category}</p>
               : national && selectedCellId && !cellError ? <p role="status">Loading assessment cell…</p>
@@ -338,16 +327,17 @@ export default function Explorer() {
                   ))}
               </div>
               <p className="legend-summary">
-                {national && (nationwide.resolution === 500 ? "500 m detail · " : "10 km overview · ")}
+                {national && "10 km overview · "}
                 {assessment.assessment.scoredCells.toLocaleString("en-MY")} of {assessment.assessment.totalCells.toLocaleString("en-MY")} cells {researchPreview ? "supported" : "scored"} · {assessment.assessment.assessmentDate}
               </p>
-              {researchPreview && <p className="legend-summary">Local temporal research preview · 26-feature model · national publication threshold unmet.</p>}
+              {researchPreview && <p className="legend-summary">Academic temporal research assessment · 26-feature model · national publication threshold unmet.</p>}
               {researchPreview && <p className="legend-summary">
                 Model {assessment.assessment.modelVersion} · severe OOD {nationwide.displayedCoverage?.severeOODCells ?? "unavailable"} · incomplete {nationwide.displayedCoverage?.incompleteCells ?? "unavailable"} · not assessed {nationwide.displayedCoverage?.notAssessedCells ?? "unavailable"}.
                 {" "}Susceptibility refresh: {nationwide.refreshStatus?.state ?? "not recorded"}.
                 {nationwide.refreshStatus?.attemptedAt && <> Last attempt {new Date(nationwide.refreshStatus.attemptedAt).toLocaleString("en-MY", {timeZone: "Asia/Kuala_Lumpur"})} MYT.</>}
-                {nationwide.refreshStatus?.lastSuccessfulGeneration && <> Last generation {new Date(nationwide.refreshStatus.lastSuccessfulGeneration).toLocaleString("en-MY", {timeZone: "Asia/Kuala_Lumpur"})} MYT.</>}
+                {(nationwide.refreshStatus?.lastSuccessfulGeneration||nationwide.displayedCoverage?.completedAt) && <> Last generation {new Date(nationwide.refreshStatus?.lastSuccessfulGeneration||nationwide.displayedCoverage!.completedAt!).toLocaleString("en-MY", {timeZone: "Asia/Kuala_Lumpur"})} MYT.</>}
               </p>}
+              {researchPreview&&<p className="legend-summary">Not assessed: severe OOD means predictors exceed frozen development support limits; incomplete means required inputs are missing. {nationwide.refreshStatus?.error}</p>}
               {hasScores && <p className="legend-summary">Moderate means the model score is close to its cutoff of zero ({"\u2212"}{moderateMargin} to +{moderateMargin}). The score is a relative margin, not a probability.</p>}
             </>
           )}
@@ -372,7 +362,7 @@ export default function Explorer() {
             Country outlines: Natural Earth · basemap attribution on map
           </span>
           <span>
-            {isDemo ? "Demonstration fixtures" : "Curated historical inventory"} · {researchPreview ? "dated research assessments available through the assessment selector; national publication threshold unmet" : "temporal comparison unavailable because only one validated susceptibility snapshot is published"}
+            {isDemo ? "Demonstration fixtures" : "Historical candidates and approved new incidents"} · {researchPreview ? "dated research assessments available through the assessment selector; national publication threshold unmet" : "temporal research access is controlled by the backend"}
           </span>
         </div>
       </DataGate>

@@ -10,7 +10,8 @@ const python = fileURLToPath(new URL(
   windows ? ".venv/Scripts/python.exe" : ".venv/bin/python",
   backend,
 ));
-const dashboardUrl = "http://127.0.0.1:8100/api/dashboard";
+const incidentsUrl = "http://127.0.0.1:8100/api/incidents";
+const researchPreview = process.env.LANDSLIDE_RESEARCH_PREVIEW ?? "1";
 let apiProcess;
 let viteProcess;
 let stopping = false;
@@ -18,17 +19,26 @@ let stopping = false;
 async function checkApi() {
   let response;
   try {
-    response = await fetch(dashboardUrl, { signal: AbortSignal.timeout(15000) });
+    response = await fetch(incidentsUrl, { signal: AbortSignal.timeout(15000) });
   } catch (error) {
     if (error.cause?.code === "ECONNREFUSED") return false;
     throw new Error("Could not check FastAPI on port 8100. Check the backend terminal.");
   }
   if (!response.ok) {
-    throw new Error("Port 8100 responded, but the dashboard API returned HTTP " + response.status + ". Check the backend terminal.");
+    if (response.status === 404) {
+      throw new Error("The backend on port 8100 is outdated: /api/incidents is missing. Restart that backend, then run npm.cmd run dev again.");
+    }
+    throw new Error("Port 8100 responded, but the incident API returned HTTP " + response.status + ". Check the backend terminal.");
   }
   const payload = await response.json();
+  if (!payload.featureAvailability?.incidentEnrichmentConfigured && (process.env.EARTH_ENGINE_PROJECT ?? "fyplandslide")) {
+    throw new Error("The running backend has no incident enrichment project configured. Stop it and restart npm.cmd run dev to load EARTH_ENGINE_PROJECT.");
+  }
   if (!Array.isArray(payload.incidents) || !Array.isArray(payload.pendingUpdates)) {
     throw new Error("Port 8100 is serving a different or outdated API. Stop that server and run npm.cmd run dev again.");
+  }
+  if (researchPreview === "1" && !payload.featureAvailability?.researchPreviewAccess) {
+    throw new Error("The running backend has research access disabled or outdated status fields. Stop it and restart npm.cmd run dev to load the local research configuration.");
   }
   return true;
 }
@@ -59,7 +69,7 @@ try {
     }
     apiProcess = spawn(python, ["-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", "8100"], {
       cwd: backend,
-      env: {...process.env, CLOUD_REFRESH_URL: process.env.CLOUD_REFRESH_URL ?? "https://landslide-collector-test.limtzejiun.workers.dev"},
+      env: {...process.env, EARTH_ENGINE_PROJECT: process.env.EARTH_ENGINE_PROJECT ?? "fyplandslide", LANDSLIDE_RESEARCH_PREVIEW: researchPreview, CLOUD_REFRESH_URL: process.env.CLOUD_REFRESH_URL ?? "https://landslide-collector-test.limtzejiun.workers.dev"},
       stdio: ["ignore", "inherit", "inherit"],
     });
     apiProcess.on("error", (error) => {

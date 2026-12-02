@@ -99,6 +99,20 @@ def load_tile(resolution, tile, preview=False, assessment=None):
         raise HTTPException(404, "Current assessment tile unavailable.") from error
 
 
+@router.get("/research-assessments")
+def research_assessments():
+    # Discovery uses the same server-side permission and frozen-contract checks as tiles.
+    latest=locate(10000,preview=True)[1]
+    dates=[]
+    for folder in sorted((BACKEND/'temporal_data').glob('????-??-??-10000'),reverse=True):
+        try:
+            coverage=locate(10000,preview=True,assessment=folder.name[:10])[1]
+            dates.append(coverage['assessmentDate'])
+        except HTTPException:
+            continue
+    return {'dates':dates,'latest':latest['assessmentDate']}
+
+
 @router.get("/{resolution}/coverage")
 def get_coverage(resolution: int, preview: bool = False, assessment: str | None = None):
     coverage = locate(resolution, preview, assessment)[1]
@@ -108,6 +122,9 @@ def get_coverage(resolution: int, preview: bool = False, assessment: str | None 
             coverage={**coverage,'refresh':json.loads(path.read_text())}
         except (OSError, ValueError):
             coverage={**coverage,'refresh':{'state':'not-recorded'}}
+        if not coverage['refresh'].get('lastSuccessfulGeneration'):
+            latest=locate(10000,preview=True)[1]
+            coverage['refresh']['lastSuccessfulGeneration']=latest.get('completedAt')
     return coverage
 
 

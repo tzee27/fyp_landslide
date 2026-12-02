@@ -192,3 +192,29 @@ Changed authoritative code: environmental_analytics.py, environmental_ranges.py,
 Remaining external/manual dependencies: verify distinct occurrence dates/coordinates and uncertainty before approving real news candidates; review the eight historical COOLR overlaps; resolve blocked publisher access to extend the incomplete backfill; make the pinned OSM archive available on any enrichment runner; configure and verify authenticated hosted persistence before relying on ephemeral scheduled runs; complete selector, filter and review-detail interaction verification when native click geometry or browser control is available. The held-out protocol remains separately unauthorised and was not part of this task.
 
 Scoped final cleanup: reverified all 40 protected SHA-256 baselines immediately before removing only .probe_sources.py, .update_app_notebook.py, .application_integrity.json and .notebook06_reference.png. Their resolved paths were checked inside the workspace and rejected if reparse points. Four disposable files removed, recovering 76,918 bytes. The inspected figure remains embedded in Notebook 06; source checkpoints, incident evidence, scientific artifacts and application state are preserved.
+
+## Authorised independent held-out evaluation - 2 December 2026 MYT
+
+Executed the prepared protocol `frozen-26-svm-one-time-academic-holdout-v1` once following explicit user authorisation. Completion: 2026-12-01T20:56:29.539872+00:00 (04:56:29 MYT, 2 December). Original membership: 642 observations (214 landslides, 428 backgrounds), identity SHA-256 bd297c3ad8a00ff06c288fca2f9fc786df9a9a92550ad0c000233e97d0baa76a. No new split, fitting, tuning, threshold adjustment, promotion or map generation.
+
+Pinned January 2022 OSM correction is isolated in `data/processed/features/temporal_network_2022_heldout.csv` (SHA-256 c42d8b81216d5d26214c74c67f906c1ac207b181d626ac170e14250ad1661744). The original development sidecar, both modelling datasets, partition manifest, frozen model and support reference match all six pre-execution hashes stored in the authorisation record. Model SHA-256: d4b2561b1357ab2d4a085736e8b25daf06ac9dbf4d0dc22e43a94746557aa3da.
+
+| Metric | All complete test observations | Supported subset |
+|---|---:|---:|
+| Count | 550 | 529 |
+| Landslides | 176 | 171 |
+| Backgrounds | 374 | 358 |
+| ROC-AUC | 0.796959 | 0.801823 |
+| Average precision | 0.634708 | 0.664435 |
+| Accuracy | 0.683636 | 0.688091 |
+| Precision | 0.503571 | 0.511111 |
+| Recall | 0.801136 | 0.807018 |
+| F1 | 0.618421 | 0.625850 |
+| Balanced accuracy | 0.714739 | 0.719151 |
+| Specificity | 0.628342 | 0.631285 |
+
+Threshold remains zero. Confusion matrices use actual rows and predicted columns, background then landslide: all complete `[[235,139],[35,141]]`; supported `[[226,132],[33,138]]`. Complete coverage: 550/642 (85.67%); supported coverage: 529/642 (82.40%). Incomplete: 92 (38 landslides, 54 backgrounds), unscored without imputation. Severe OOD: 21 (5 landslides, 16 backgrounds), included only in the all-complete diagnostic metrics and excluded from supported metrics. Frozen OOD rules include development-range checks and maximum absolute transformed feature >5.
+
+ROC and precision-recall coordinates are retained in `academic_heldout_evaluation.json`; the plotted figure is `academic_heldout_curves.png`. AP is step-weighted average precision. Supported-subset performance is conditional on filtering and must not replace full-population coverage disclosure. This independent test is separate from the three-fold development estimates; results must not be used for iterative tuning on this test set.
+
+Updated only Notebook 04 independent evaluation reporting and Notebook 05 final evaluation/publication status; no unrelated notebook processing executed. The dashboard Model Evaluation section now displays separate independent metrics, confusion matrices, coverage and both curves instead of raw JSON. The existing API loader verifies and serves saved evidence without scoring. Targeted TypeScript checking passed; figure visually inspected. The 3,229-supported-cell gate, existing publication restrictions, legacy/static models and national maps are unchanged.

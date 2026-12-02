@@ -4,10 +4,13 @@ export interface Evidence {
   publisher: string;
   title: string;
   url?: string;
+  originalUrl?: string;
+  urlStatus?: string;
   classification:
     "New occurrence" | "Reported occurrence" | "Follow-up report" | "Retrospective article" | "Review evidence";
 }
 export interface Incident {
+  assessmentAvailability?: {available:boolean;reason:string|null};
   id: string;
   title: string;
   state: string;
@@ -25,12 +28,13 @@ export interface Incident {
   demo: boolean;
   reviewNotes?: string;
   approvedAt?: string;
+  distinctOccurrenceReviewed?: boolean;
   evidenceStatus?: string;
   historicalDuplicateCandidates?: {id:string;reason:string}[];
   datePrecision?: string;
   coordinatePrecision?: string;
   uncertaintyMetres?: number|null;
-  enrichment?: {status:string;compatibility?:string;completeness?:number;missingFeatures?:string[];outOfRangeFeatures?:string[];observationEndExclusive?:string;extractedAt?:string;features?:Record<string,{value:number|null;unit:string;source:string;sourceVersion:string;availability:string;window:Record<string,string>}>;lastError?:string;sampling?:string};
+  enrichment?: {status:string;featureOrder?:string[];verificationRequirements?:string[];errors?:Record<string,string>;compatibility?:string;completeness?:number;missingFeatures?:string[];outOfRangeFeatures?:string[];observationEndExclusive?:string;extractedAt?:string;features?:Record<string,{missingReason?:string|null;value:number|null;unit:string;source:string;sourceVersion:string;availability:string;window:Record<string,string>}>;lastError?:string;sampling?:string};
   sourceImage?: { url: string; credit: string; articleUrl: string };
   verificationStatus?: "VERIFIED" | "PARTIALLY_VERIFIED" | "PENDING_REVIEW";
   inventory?: {
@@ -82,6 +86,7 @@ export interface SeriesPoint {
   moisture: number;
 }
 export interface DashboardPayload {
+  featureAvailability?: {staticSusceptibility:boolean;temporalResearch:boolean;researchPreviewAccess:boolean;environmentalObservations:boolean;incidentCollection:boolean};
   incidents: Incident[];
   pendingUpdates?: Incident[];
   collectionUpdatedAt?: string | null;
@@ -99,7 +104,7 @@ export interface DashboardPayload {
     f1: number;
   }[] | null;
   modelComparison?: {branch:string;algorithm:string;folds:number;rocAuc:number;rocAucSd:number;prAuc:number;accuracy:number;precision:number;recall:number;f1:number;balancedAccuracy:number}[] | null;
-  academicEvaluation?: {status:string;full_scorable?:Record<string,unknown>;supported_subset?:Record<string,unknown>};
+  academicEvaluation?: {status:string;total?:number;complete?:number;incomplete?:number;severe_ood?:number;supported?:number;coverage?:number;completed_at?:string;full_scorable?:AcademicMetrics;supported_subset?:AcademicMetrics};
 }
 export interface PilotCell {
   cellId: string;
@@ -119,4 +124,13 @@ export interface StaticAssessment extends GeoJSON.FeatureCollection<GeoJSON.Poly
     totalCells: number;
     rule: string;
   };
+}
+
+export interface AcademicMetrics {
+ count:number;landslide:number;background:number;
+ roc_auc:number|null;average_precision:number|null;accuracy:number|null;precision:number|null;
+ recall:number|null;f1:number|null;balanced_accuracy:number|null;specificity:number|null;
+ confusion_matrix:number[][];
+ roc_curve?:{fpr:number[];tpr:number[]};
+ precision_recall_curve?:{precision:number[];recall:number[]};
 }

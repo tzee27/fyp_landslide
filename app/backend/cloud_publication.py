@@ -18,6 +18,7 @@ import environmental_analytics as env
 FRONT=env.REFERENCE_DIR.parents[2]/"app/frontend/public/data"
 ALLOWED=re.compile(r"(observations\.json|source-availability\.json|dynamic-world/(?:[0-9]{4}\.json|source-[0-9]{4}\.json|[0-9]{4}-[0-9]{8}\.tif)|maps/(?:environmental-map-dates\.json|(?:rainfall|moisture|runoff)-\d{4}-\d{2}-\d{2}-(?:east|west)\.png))")
 BASE=os.getenv("CLOUD_REFRESH_URL","").rstrip("/")
+SYNC_STATUS=None
 
 def local_path(key):
     if not ALLOWED.fullmatch(key):
@@ -27,12 +28,13 @@ def local_path(key):
 def request(method,path,**kwargs):
     for attempt in range(3):
         try:
-            result=requests.request(method,BASE+path,timeout=90,**kwargs)
+            result=requests.request(method,BASE+path,timeout=(5,60),**kwargs)
             result.raise_for_status()
             return result
         except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as error:
             status = getattr(getattr(error, 'response', None), 'status_code', None)
-            if attempt == 2 or (status is not None and status != 429 and status < 500):
+            dns_failure=any(text in str(error).lower() for text in ('getaddrinfo failed','failed to resolve','nameresolutionerror'))
+            if dns_failure or attempt == 2 or (status is not None and status != 429 and status < 500):
                 raise
             time.sleep(2 ** attempt)
 
@@ -291,11 +293,14 @@ if __name__=="__main__":
     else: publish("--seed" in sys.argv)
 
 async def follow_publications():
+    global SYNC_STATUS
     import asyncio
     import logging
     last_slot=None
     research_version=None
+    failures=0
     while True:
+        stage='Environmental snapshot'
         try:
             release=await asyncio.to_thread(lambda:request("GET","/api/publication").json())
             if release and last_slot!=release["slot"]:
@@ -306,13 +311,32 @@ async def follow_publications():
                     json.dump({"slot":last_slot,"published":release["published"]},tmp)
                 os.replace(tmp.name,marker)
             from incident_updates import sync_cloud_leads
+            stage='Incident feed'
             reports=await asyncio.to_thread(lambda:request('GET','/api/reports').json())
             await asyncio.to_thread(sync_cloud_leads,reports)
             if os.getenv('RESEARCH_TOKEN'):
+                stage='Private research snapshot'
                 private=await asyncio.to_thread(lambda:research_request('GET','latest').json())
                 if private and private['version']!=research_version:
                     await asyncio.to_thread(restore_research)
                     research_version=private['version']
+            failures=0
+            SYNC_STATUS={'state':'synced' if release else 'waiting','updated':datetime.now(UTC).isoformat(),
+                         'detail':'Published snapshot' if release else 'No cloud snapshot has been published; retaining local data.'}
+        except (requests.ConnectionError,requests.Timeout,requests.HTTPError) as error:
+            failures+=1
+            dns_failure=any(text in str(error).lower() for text in ('getaddrinfo failed','failed to resolve','nameresolutionerror'))
+            reason=('Cloud hostname could not be resolved (DNS).' if dns_failure else
+                    'Cloud request timed out.' if isinstance(error,requests.Timeout) else
+                    'Cloud service returned HTTP '+str(error.response.status_code)+'.' if isinstance(error,requests.HTTPError) and error.response is not None else
+                    'Could not connect to the cloud service.')
+            detail=stage+': '+reason+' Cached data is retained; automatic retry is pending.'
+            SYNC_STATUS={'state':'sync unavailable' if stage=='Environmental snapshot' else 'partial sync',
+                         'updated':datetime.now(UTC).isoformat(),'detail':detail}
+            logging.warning('%s Retrying in %s seconds.',detail,min(300,60*2**min(failures-1,3)))
         except Exception:
+            failures+=1
+            SYNC_STATUS={'state':'sync failed','updated':datetime.now(UTC).isoformat(),
+                         'detail':stage+' could not be synchronized. Cached data is retained; see the backend log.'}
             logging.exception("Cloud snapshot sync failed; retrying")
-        await asyncio.sleep(60)
+        await asyncio.sleep(min(300,60*2**min(max(failures-1,0),3)))

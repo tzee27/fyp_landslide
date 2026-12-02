@@ -163,6 +163,9 @@ def catalog():
         marker=env.OUTPUT.with_name("cloud-publication.json")
         stamp=json.loads(marker.read_text())["published"] if marker.exists() else None
         refresh={"state":"synced","updated":stamp,"detail":"Published snapshot"} if stamp else None
+        from cloud_publication import SYNC_STATUS
+        if SYNC_STATUS is not None:
+            refresh=dict(SYNC_STATUS)
     return {"sources":sources,"regions":data["regions"],"refreshedAt":data["refreshedAt"],"lastRefresh":stamp,"refresh":refresh,"refreshMode":mode}
 
 
@@ -262,6 +265,8 @@ def reference_summary(factor:str,region:str):
           'referencePeriod':{'terrain':'SRTM February 2000 / MERIT v1.0.1','soil':'OpenLandMap v02 surface b0',
             'network':'January 2022 frozen model reference','landcover':'2022',
             'vegetation':'NDVI 2022 versus 2020; forest loss 2018-2022','geology':'Reference year unavailable; existing JMG display export'}[group]}
+    if factor in {'ndvi','ndvi_change','forest_loss'}:
+        meta['referencePeriod']={'ndvi':'Annual NDVI 2022','ndvi_change':'Annual NDVI 2022 versus 2020','forest_loss':'Forest loss 2018?2022'}[factor]
     def result(values, chart, stats=None):
         return {**meta,'n':len(values),'missing':len(props)-len(values),'coverage':len(values)/len(props) if props else None,
                 'chart':chart,'statistics':stats}
@@ -290,6 +295,26 @@ def reference_summary(factor:str,region:str):
     stats=dict(zip(['min','p05','p25','median','p75','p95','max'],map(float,np.percentile(values,[0,5,25,50,75,95,100]))))
     stats['mean']=mean(values)
     lo,hi=min(values),max(values)
+    if factor in {'slope','road','waterway'}:
+        # Shared distance bands and ordered slope bands; open tails retain every observation.
+        breaks=([0,5,15,25,35,45,60,90] if factor=='slope'
+                else [0,100,250,500,1000,2500,5000,10000])
+        edges=[-np.inf,*breaks,np.inf]
+        counts,_=np.histogram(values,bins=edges)
+        chart=[]
+        for i,count in enumerate(counts):
+            if i==0 and not count:continue
+            row={'count':int(count),'label':''}
+            if math.isfinite(edges[i]):row['lower']=edges[i]
+            if math.isfinite(edges[i+1]):row['upper']=edges[i+1]
+            chart.append(row)
+        meta['sampling']+='; intervals include the lower bound and exclude the upper bound; open-ended bands retain extreme values'
+        return result(values,chart,stats)
+    if factor in {'elevation','wetness','ndvi'}:
+        counts,edges=np.histogram(values,bins=10 if hi>lo else 1)
+        meta['sampling']+='; histogram intervals include the lower bound and exclude the upper bound, except the final interval includes its maximum'
+        return result(values,[{'label':'','lower':float(edges[i]),'upper':float(edges[i+1]),'count':int(n)}
+                              for i,n in enumerate(counts)],stats)
     if factor in {'upstream','road','waterway','fault'} and lo>=0 and hi>lo:
         edges=np.expm1(np.linspace(np.log1p(lo),np.log1p(hi),11));edges[0]=lo;edges[-1]=hi
         counts,_=np.histogram(values,bins=edges)
