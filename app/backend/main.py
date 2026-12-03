@@ -196,7 +196,9 @@ def inventory_record(row):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "incidentApi": True,
+            "researchPreviewAccess": os.getenv('LANDSLIDE_RESEARCH_PREVIEW') == '1',
+            "incidentEnrichmentConfigured": bool(os.getenv('EARTH_ENGINE_PROJECT'))}
 
 
 @app.get("/api/static-assessment")
@@ -218,8 +220,7 @@ def static_assessment():
 @app.get("/api/incidents")
 def incident_records():
     from environmental_analytics import OUTPUT as observations_path
-    from national_api import ROOT as national_root, MODEL as static_model
-    from temporal_national import TEMPORAL_ROOT
+    from national_api import ROOT as national_root, MODEL as static_model, TEMPORAL_ROOT
     try:
         with INVENTORY.open(encoding="utf-8-sig", newline="") as source:
             reader = csv.DictReader(source, strict=True)

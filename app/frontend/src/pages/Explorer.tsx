@@ -233,7 +233,7 @@ function Measurements({values}:{values:Record<string,unknown>}){
                 <option value="" disabled>Select a completed assessment</option>
                 {nationwide.dates.map(day=><option key={day} value={day}>{day}</option>)}
               </select></label>}
-              {nationwide.error&&<p role="status">{nationwide.error}{assessment?' Showing the last successfully loaded temporal assessment.':''}</p>}
+              {nationwide.error&&<><p role="status">{nationwide.error}{assessment?' Showing the last successfully loaded temporal assessment.':''}</p><button type="button" onClick={nationwide.retry}>Retry susceptibility map</button></>}
               </>}
               <label className="check-row">
                 <input

@@ -1,5 +1,6 @@
 import {useEffect,useState} from "react";
 import {useData} from "../app/DataProvider";
+import {cleanArticleUrl} from "../services/api";
 
 const origin=(import.meta.env.VITE_REFRESH_WORKER_URL??"https://landslide-collector-test.limtzejiun.workers.dev").replace(/\/$/,"");
 type Job={kind:string;state:string;updated:string;detail:string};
@@ -56,6 +57,6 @@ export function CloudRefresh({incidents=false,assessmentDate,research=false,envi
       const job=status?.jobs.find(j=>j.kind===k),at=status?.success.find(j=>j.kind===k)?.at;
       return <p key={k}>{label} · {job?.state??"pending"}{job?.updated&&" · last attempt "+local(job.updated)+" MYT"}{at&&" · last success "+local(at)+" MYT"}{job?.detail?.startsWith("Bootstrap")&&" · initial cache upload"}{job?.detail?.includes('"stale"')&&" · optional component stale"}</p>
     })}
-    {incidents&&<><p>Feed reports await review before inclusion in the inventory.</p>{leads.map(l=><p key={l.id}>{l.source} · {l.report_date??"date unavailable"} · <a href={l.url} rel="noreferrer" target="_blank">{l.title}</a></p>)}</>}
+    {incidents&&<><p>Feed reports await review before inclusion in the inventory.</p>{leads.map(l=><p key={l.id}>{l.source} · {l.report_date??"date unavailable"} · <a href={cleanArticleUrl(l.url)} rel="noreferrer" target="_blank">{l.title}</a></p>)}</>}
   </details>;
 }

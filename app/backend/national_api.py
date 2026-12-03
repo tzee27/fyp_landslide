@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 router = APIRouter(prefix="/api/national-static")
 BACKEND = Path(__file__).resolve().parent
 ROOT = BACKEND / "national_data"
+TEMPORAL_ROOT = BACKEND / "temporal_data"
 MODEL = BACKEND / "model_data/static_linear_svm.joblib"
 TILE_ID = re.compile(r"\d+_\d+")
 

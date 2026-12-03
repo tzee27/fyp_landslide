@@ -71,11 +71,23 @@ def refresh():
             logger.info("Related news source unavailable: %s", error)
             return None
 
+    # Run publishers in parallel, but keep requests to each publisher sequential
+    # so the shared fetcher's crawl delay and cooldown can take effect.
+    def by_publisher(pool, items, publisher, run):
+        groups = {}
+        for item in items:
+            groups.setdefault(publisher(item), []).append(item)
+        return [result for group in pool.map(lambda batch: [run(item) for item in batch], groups.values())
+                for result in group]
+
     with ThreadPoolExecutor(max_workers=8) as pool:
-        results = list(pool.map(lambda query: try_fetch(query[0], *query[1]), queries))
+        results = by_publisher(pool, queries,
+                               lambda query: query[1][0] if query[0] is discover else 'GDELT',
+                               lambda query: try_fetch(query[0], *query[1]))
         urls = {canonical(url): url for group in results for url in (group or [])[:5] if source_for(url)}
         urls.update({canonical(url): url for url in SEEDS})
-        fresh = list(filter(None, pool.map(lambda url: try_fetch(read_article, url, today), urls.values())))
+        fresh = list(filter(None, by_publisher(pool, urls.values(), source_for,
+                                               lambda url: try_fetch(read_article, url, today))))
     retained = {canonical(row["url"]): row for row in stories
                 if row["date"] >= (today - timedelta(days=45)).isoformat()}
     retained.update({canonical(row["url"]): row for row in fresh})

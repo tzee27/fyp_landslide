@@ -10,7 +10,7 @@ const python = fileURLToPath(new URL(
   windows ? ".venv/Scripts/python.exe" : ".venv/bin/python",
   backend,
 ));
-const incidentsUrl = "http://127.0.0.1:8100/api/incidents";
+const healthUrl = "http://127.0.0.1:8100/health";
 const researchPreview = process.env.LANDSLIDE_RESEARCH_PREVIEW ?? "1";
 let apiProcess;
 let viteProcess;
@@ -19,25 +19,25 @@ let stopping = false;
 async function checkApi() {
   let response;
   try {
-    response = await fetch(incidentsUrl, { signal: AbortSignal.timeout(15000) });
+    response = await fetch(healthUrl, { signal: AbortSignal.timeout(5000) });
   } catch (error) {
     if (error.cause?.code === "ECONNREFUSED") return false;
-    throw new Error("Could not check FastAPI on port 8100. Check the backend terminal.");
+    throw new Error(`FastAPI health check failed on port 8100 (${error.cause?.code ?? error.message}). Check the backend terminal.`);
   }
   if (!response.ok) {
     if (response.status === 404) {
-      throw new Error("The backend on port 8100 is outdated: /api/incidents is missing. Restart that backend, then run npm.cmd run dev again.");
+      throw new Error("The backend on port 8100 has no health endpoint. Stop it and restart the dashboard launcher.");
     }
-    throw new Error("Port 8100 responded, but the incident API returned HTTP " + response.status + ". Check the backend terminal.");
+    throw new Error("The FastAPI health endpoint returned HTTP " + response.status + ". Check the backend terminal.");
   }
   const payload = await response.json();
-  if (!payload.featureAvailability?.incidentEnrichmentConfigured && (process.env.EARTH_ENGINE_PROJECT ?? "fyplandslide")) {
+  if (payload.status !== "ok" || payload.incidentApi !== true) {
+    throw new Error("Port 8100 is serving a different or outdated API. Stop that server and restart the dashboard launcher.");
+  }
+  if (!payload.incidentEnrichmentConfigured && (process.env.EARTH_ENGINE_PROJECT ?? "fyplandslide")) {
     throw new Error("The running backend has no incident enrichment project configured. Stop it and restart npm.cmd run dev to load EARTH_ENGINE_PROJECT.");
   }
-  if (!Array.isArray(payload.incidents) || !Array.isArray(payload.pendingUpdates)) {
-    throw new Error("Port 8100 is serving a different or outdated API. Stop that server and run npm.cmd run dev again.");
-  }
-  if (researchPreview === "1" && !payload.featureAvailability?.researchPreviewAccess) {
+  if (researchPreview === "1" && !payload.researchPreviewAccess) {
     throw new Error("The running backend has research access disabled or outdated status fields. Stop it and restart npm.cmd run dev to load the local research configuration.");
   }
   return true;
@@ -80,7 +80,7 @@ try {
       if (!stopping) console.error("FastAPI stopped. See the backend log above.");
       stop(1);
     });
-    const deadline = Date.now() + 10_000;
+    const deadline = Date.now() + 30_000;
     while (!stopping && !(await checkApi())) {
       if (Date.now() >= deadline) throw new Error("FastAPI did not become ready on port 8100.");
       await delay(200);

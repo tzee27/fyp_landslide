@@ -308,7 +308,7 @@ def assessment_availability(record):
             or not record.get('occurredAt') or record.get('datePrecision')!='day'
             or record.get('coordinatePrecision')!='confirmed_point'):
         return {'available':False,'reason':'A verified occurrence day and confirmed point are required.'}
-    from temporal_national import TEMPORAL_ROOT
+    from national_api import TEMPORAL_ROOT
     available=any(p.name[:10]<record['occurredAt'][:10] and (p/'coverage.json').is_file()
                   for p in TEMPORAL_ROOT.glob('????-??-??-10000'))
     return {'available':available,'reason':None if available else 'No saved pre-occurrence assessment is available.'}
@@ -317,8 +317,7 @@ def assessment_availability(record):
 def match_assessment(record):
     """Read-only independent monitoring; date-only occurrences use midnight cutoff."""
     from shapely.geometry import Point, shape
-    from temporal_national import TEMPORAL_ROOT
-    from national_api import locate, load_tile
+    from national_api import TEMPORAL_ROOT, locate, load_tile
     if not record.get('coordinates') or not record.get('occurredAt'):
         return {'status':'ambiguous', 'reason':'Missing reviewed coordinate or occurrence date'}
     occurrence=date.fromisoformat(record['occurredAt'][:10])

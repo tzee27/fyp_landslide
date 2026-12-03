@@ -16,8 +16,9 @@ export function cleanArticleUrl(value:string):string {
 export async function apiGet<T>(
   route: string,
   signal?: AbortSignal,
+  timeoutMs = 10_000,
 ): Promise<T> {
-  const timeout = AbortSignal.timeout(10_000);
+  const timeout = AbortSignal.timeout(timeoutMs);
   const response = await fetch(apiBase + route, {
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     cache: "no-store",

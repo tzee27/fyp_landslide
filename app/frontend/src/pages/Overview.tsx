@@ -117,7 +117,11 @@ export default function Overview() {
     }, 3000);
     return () => window.clearInterval(timer);
   }, []);
-  const news: NewsStory[] = latestNews.length ? latestNews : relatedNews;
+  const livePublishers = new Set(latestNews.map(story => story.publisher));
+  const news: NewsStory[] = [
+    ...latestNews,
+    ...relatedNews.filter(story => !livePublishers.has(story.publisher ?? "Bernama")),
+  ].sort((a, b) => b.date.localeCompare(a.date));
   return (
     <div className="overview">
       <section className="hero">
