@@ -104,8 +104,27 @@ def impact_status():
         reasons=impact_eligibility(record,metadata,support)
         rows.append({'id':record['id'],'title':record['title'],'eligible':not reasons,'reasons':reasons})
     count=sum(row['eligible'] for row in rows)
+    # Read completed experiments only; page loads never prepare controls or fit models.
+    import sqlite3
+    from incident_updates import DATABASE
+    latest=None
+    if DATABASE.is_file():
+        from contextlib import closing
+        with closing(sqlite3.connect(DATABASE.as_uri()+'?mode=ro',uri=True)) as db:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='model_impact'").fetchone():
+                completed=[json.loads(row[0]) for row in db.execute("SELECT payload FROM model_impact WHERE status='complete'")]
+                latest=max(completed,key=lambda r:r.get('completedAt',''),default=None)
+    if latest:
+        latest=dict(latest)
+        cases=[r for r in latest.get('matchedObservations',[]) if r.get('target')==1]
+        titles={r['id']:r['title'] for r in approved}
+        latest['selectedIncidents']=[{'id':r['matched_event_id'],'title':titles.get(r['matched_event_id'],r['matched_event_id'])} for r in cases]
+        latest['originalDatasetSize']=support.get('development_rows')
+        latest['expandedDatasetSize']=(latest['originalDatasetSize']+len(latest['matchedObservations'])
+                                       if latest['originalDatasetSize'] is not None else None)
+        latest.pop('matchedObservations',None)
     return {'status':'ready for geographic and background checks' if count else 'awaiting verification',
-            'eligibleCount':count,'pendingCount':len(pending),'incidents':rows,
+            'eligibleCount':count,'pendingCount':len(pending),'incidents':rows,'latestCompleted':latest,
             'reason':('Select approved additions to prepare matched controls and validate geographic separation.' if count else
                       'No approved incident currently meets coordinate, date, duplicate and complete predictor requirements.'),
             'protocol':IMPACT_PROTOCOL,'model':'Balanced Linear SVM · C=1.0 · 26 predictors',

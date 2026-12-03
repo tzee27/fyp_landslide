@@ -1,9 +1,13 @@
 import type {AcademicMetrics, DashboardPayload} from "../types";
 import {ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend} from "recharts";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { isDemo, useData } from "../app/DataProvider";
 import { PageHeader, DemoNote, DataGate } from "../components/Common";
+import {Link} from 'react-router-dom';
+import {apiGetShared} from '../services/api';
+const modelName=(value:string)=>({LinearSVM:'Linear SVM',LogisticRegression:'Logistic Regression',RandomForest:'Random Forest',ExtraTrees:'Extra Trees',HistGradientBoosting:'Histogram Gradient Boosting',GradientBoosting:'Gradient Boosting',XGBoost:'XGBoost',SVM:'Linear SVM',RF:'Random Forest',LR:'Logistic Regression'} as Record<string,string>)[value]??value.replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('_',' ');
+const displayTime=(value:string)=>new Date(value).toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur'})+' MYT';
 const steps = [
   "Collect historical occurrence records",
   "Validate dates, coordinates and provenance",
@@ -20,24 +24,15 @@ export default function Methodology() {
   const { data } = useData();
   const [query, setQuery] = useState("");
   const records = data?.incidents ?? [];
+  const [branch,setBranch]=useState('temporal');
+  const comparisons=data?.modelComparison?.filter(row=>row.branch===branch)??[];
   const quality = [
-    [isDemo ? "Sample records" : "Historical candidates", records.length],
-    [
-      "With inventory dates",
-      records.filter((i) => i.occurredAt).length,
-    ],
-    [
-      isDemo ? "With synthetic point coordinates" : "With displayable candidate coordinates",
-      records.filter((i) => i.coordinates).length,
-    ],
-    [
-      "Area reports excluded from point training",
-      records.filter((i) => i.kind === "reported-area").length,
-    ],
-    [
-      "Flagged as verified unique events",
-      records.filter((i) => i.inventory?.verifiedUniqueEvent).length,
-    ],
+    ['Total inventory records', data?records.length:'Unavailable'],
+    ['Original historical candidates',data?.collectionSummary?.historicalCandidates??'Unavailable'],
+    ['Approved new incidents',data?.collectionSummary?.approvedIncidents??'Unavailable'],
+    ['Records with occurrence dates',data?records.filter(i=>i.occurredAt).length:'Unavailable'],
+    ['Records with displayable coordinates',data?records.filter(i=>i.coordinates||i.locator).length:'Unavailable'],
+    ['Historically verified unique events',data?records.filter(i=>i.kind==='historical'&&i.inventory?.verifiedUniqueEvent).length:'Unavailable'],
   ];
   return (
     <div className="page">
@@ -49,7 +44,7 @@ export default function Methodology() {
       <DemoNote>
         {isDemo
           ? "Inventory counts use demonstration fixtures."
-          : "Inventory counts use the curated historical candidate CSV."}
+          : "Inventory totals combine original historical candidates and separately approved additions."}
       </DemoNote>
       <DataGate>
         <section className="quality-grid">
@@ -80,7 +75,7 @@ export default function Methodology() {
                   <th>Source</th>
                   <th>Role in the research</th>
                   <th>Connection</th>
-                  <th>Last update</th>
+                  <th>Local file updated (MYT)</th>
                   <th>
                     <span className="sr-only">Reference link</span>
                   </th>
@@ -100,7 +95,7 @@ export default function Methodology() {
                       <td>
                         <span className="tag">{s.status}</span>
                       </td>
-                      <td>{s.updatedAt ?? "Not available"}</td>
+                      <td>{s.updatedAt?displayTime(s.updatedAt):"Unavailable"}</td>
                       <td>
                         {s.url && <a
                           href={s.url}
@@ -128,39 +123,33 @@ export default function Methodology() {
                 <h2>Five-model development comparison</h2>
               </div>
             </div>
-            <p>
-              Geographic development validation: unchanged static 19-feature
-              results and corrected temporal 26-feature results with January 2022 OSM distances.
-              Means use three geographic validation folds, a 5 km training buffer and
-              SVM decision threshold 0.0 (other classifiers 0.5). Average precision is step-weighted AP, not trapezoidal
-              precision-recall area. Independent held-out testing is reported separately below.
-            </p>
+            <p>Compare five models using geographic development-validation results for the selected feature branch.</p>
+            <div className="model-branch-pills" role="group" aria-label="Development model branch">{['static','temporal'].map(value=><button type="button" aria-pressed={branch===value} key={value} onClick={()=>setBranch(value)}>{value==='static'?<>Static &middot; 19 features</>:<>Temporal &middot; 26 features</>}</button>)}</div>
             {data?.modelComparison ? (
               <div className="table-scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Branch / model</th><th scope="col">Folds</th>
-                      <th scope="col">ROC AUC &plusmn; SD</th><th scope="col">Average precision</th>
-                      <th scope="col">Precision</th><th scope="col">Recall</th>
-                      <th scope="col">F1</th><th scope="col">Accuracy</th><th scope="col">Balanced accuracy</th>
+                      <th scope="col">Model</th>
+                      <th scope="col">ROC-AUC &plusmn; SD</th><th scope="col">Average Precision</th>
+                      <th scope="col">F1</th><th scope="col">Balanced Accuracy</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.modelComparison.map((row) => (
+                    {comparisons.map((row) => (
                       <tr key={row.branch+row.algorithm}>
-                        <th scope="row">{row.branch === "static" ? "Static 19" : "Temporal 26"} &middot; {row.algorithm}</th>
-                        <td>{row.folds}</td><td>{row.rocAuc.toFixed(3)} &plusmn; {row.rocAucSd.toFixed(3)}</td>
-                        <td>{row.prAuc.toFixed(3)}</td><td>{row.precision.toFixed(3)}</td>
-                        <td>{row.recall.toFixed(3)}</td><td>{row.f1.toFixed(3)}</td><td>{row.accuracy.toFixed(3)}</td><td>{row.balancedAccuracy.toFixed(3)}</td>
+                        <th scope="row">{modelName(row.algorithm)}</th>
+                        <td>{row.rocAuc.toFixed(3)} &plusmn; {row.rocAucSd.toFixed(3)}</td>
+                        <td>{row.prAuc.toFixed(3)}</td>
+                        <td>{row.f1.toFixed(3)}</td><td>{row.balancedAccuracy.toFixed(3)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : <p className="muted">Evaluation summary unavailable.</p>}
-            <p>Linear SVM leads mean ROC-AUC and average precision; Logistic Regression has slightly higher recall, F1 and balanced accuracy. Historical 27-feature results are retained separately.</p>
             <AcademicEvaluation result={data?.academicEvaluation}/>
+            <SavedModelImpact refreshKey={data}/>
           </section>
         )}
         <div className="two-columns">
@@ -238,16 +227,29 @@ export default function Methodology() {
 }
 
 function AcademicEvaluation({result}:{result:DashboardPayload['academicEvaluation']}){
- const groups=[{name:'All complete (including severe OOD)',metrics:result?.full_scorable,color:'#36513e'},
+ const groups=[{name:'All complete',metrics:result?.full_scorable,color:'#36513e'},
  {name:'Supported subset',metrics:result?.supported_subset,color:'#a66535'}].filter((g):g is {name:string;metrics:AcademicMetrics;color:string}=>!!g.metrics);
- const metrics=['roc_auc','average_precision','accuracy','precision','recall','f1','balanced_accuracy','specificity'] as const;
- const labels=['ROC-AUC','Average precision','Accuracy','Precision','Recall','F1','Balanced accuracy','Specificity'];
- return <section aria-label="Independent academic held-out evaluation"><h3>Independent academic held-out evaluation</h3><p>{result?.status??'Evaluation unavailable'}</p>
- {groups.length>0&&<><p>{result?.total} original test observations · {result?.complete} complete · {result?.incomplete} incomplete (unscored) · {result?.severe_ood} severe OOD · {result?.supported} supported ({((result?.coverage??0)*100).toFixed(2)}%).</p>
- <p>Frozen corrected 26-feature Linear SVM, threshold zero. Independent testing is separate from the development-fold means above. Severe-OOD scores are diagnostic only; the 3,229-cell operational publication gate is unchanged.</p>
- <div className="table-scroll"><table><thead><tr><th>Test population</th><th>Count (landslide / background)</th>{labels.map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{groups.map(g=><tr key={g.name}><th>{g.name}</th><td>{g.metrics.count} ({g.metrics.landslide} / {g.metrics.background})</td>{metrics.map(key=><td key={key}>{g.metrics[key]?.toFixed(4)??'Undefined'}</td>)}</tr>)}</tbody></table></div>
+ const metrics=['roc_auc','average_precision','f1','balanced_accuracy'] as const;
+ const labels=['ROC-AUC','Average Precision','F1','Balanced Accuracy'];
+ return <section aria-label="Independent academic held-out evaluation"><h3>Independent held-out evaluation</h3>
+ {groups.length===0&&<p>{result?.status??'Evaluation unavailable'}</p>}
+ {groups.length>0&&<><p>Independent results for the frozen temporal SVM; all-complete results include severe OOD, and coverage is the share of all held-out observations.</p>
+ <div className="table-scroll"><table><thead><tr><th>Population</th><th>Count</th>{labels.map(label=><th key={label}>{label}</th>)}<th>Coverage</th></tr></thead><tbody>{groups.map(g=><tr key={g.name}><th>{g.name}</th><td>{g.metrics.count}</td>{metrics.map(key=><td key={key}>{g.metrics[key]?.toFixed(4)??'Undefined'}</td>)}<td>{result?.total?((g.metrics.count/result.total)*100).toFixed(2)+'%':'Unavailable'}</td></tr>)}</tbody></table></div>
+ <details><summary>Confusion matrices and test coverage</summary><p>{result?.incomplete??'Unavailable'} incomplete observations were unscored; {result?.severe_ood??'Unavailable'} severe-OOD observations are diagnostic only. Operational publication remains restricted.</p>
  <div className="two-columns">{groups.map(g=><section key={g.name}><h4>{g.name}: confusion matrix</h4><table><thead><tr><th>Actual / predicted</th><th>Background</th><th>Landslide</th></tr></thead><tbody><tr><th>Background</th><td>{g.metrics.confusion_matrix[0][0]} (TN)</td><td>{g.metrics.confusion_matrix[0][1]} (FP)</td></tr><tr><th>Landslide</th><td>{g.metrics.confusion_matrix[1][0]} (FN)</td><td>{g.metrics.confusion_matrix[1][1]} (TP)</td></tr></tbody></table></section>)}</div>
+ </details>
  <div className="two-columns">{(['roc','pr'] as const).map(kind=><section key={kind}><h4>{kind==='roc'?'Independent test ROC':'Independent test precision–recall'}</h4><ResponsiveContainer width="100%" height={300}><LineChart margin={{top:10,right:20,bottom:25,left:10}}><CartesianGrid strokeDasharray="3 3"/><XAxis type="number" dataKey="x" domain={[0,1]} label={{value:kind==='roc'?'False-positive rate':'Recall',position:'insideBottom',offset:-15}}/><YAxis type="number" domain={[0,1]} label={{value:kind==='roc'?'True-positive rate':'Precision',angle:-90,position:'insideLeft'}}/><Tooltip/><Legend verticalAlign="top"/>{groups.map(g=><Line key={g.name} name={g.name} data={kind==='roc'?g.metrics.roc_curve?.fpr.map((x,i)=>({x,y:g.metrics.roc_curve!.tpr[i]})):g.metrics.precision_recall_curve?.recall.map((x,i)=>({x,y:g.metrics.precision_recall_curve!.precision[i]}))} dataKey="y" stroke={g.color} dot={false} isAnimationActive={false}/>)}</LineChart></ResponsiveContainer></section>)}</div>
- <p className="microcopy">Completed {result?.completed_at}. Average precision is step-weighted AP. Supported-subset performance is conditional on the frozen support policy, not a replacement for the full test population.</p></>}
+ </>}
  </section>;
+}
+
+type SavedImpact={completedAt:string;originalDatasetSize:number|null;expandedDatasetSize:number|null;addedLandslides:number;addedBackgrounds:number;evaluationRows:number;aggregation:string;selectedIncidents:{id:string;title:string}[];original:Record<string,number>;expanded:Record<string,number>;change:Record<string,number>};
+function SavedModelImpact({refreshKey}:{refreshKey:DashboardPayload|null}){
+  const [result,setResult]=useState<SavedImpact|null>(null),[error,setError]=useState(''),[loaded,setLoaded]=useState(false);
+  useEffect(()=>{let active=true;apiGetShared<{latestCompleted?:SavedImpact|null}>('/api/model-impact').then(value=>{if(active){setResult(value.latestCompleted??null);setError('');setLoaded(true);}}).catch(()=>{if(active){setError('Saved comparison unavailable.');setLoaded(true);}});return()=>{active=false;};},[refreshKey]);
+  return <section aria-label="Model Impact Comparison"><h3>Model Impact Comparison</h3>
+    <p>Compare approved additions against development results without replacing the frozen model.</p>
+    <p role="status">{error||(result?'Latest comparison completed '+displayTime(result.completedAt)+'.':loaded?'No completed comparison is available.':'Loading saved comparison...')}</p>
+    <Link className="text-link" to="/incidents">Open Incident Monitor</Link>
+  </section>;
 }

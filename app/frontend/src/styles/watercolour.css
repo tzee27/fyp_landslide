@@ -1458,3 +1458,9 @@ main {
 
 .reference-chart-tooltip {background:#fffdf8;border:1px solid #d9dfd1;border-radius:8px;padding:.7rem 1rem;max-width:280px;box-shadow:0 3px 12px #46513a15;font-size:.85rem}
 .reference-chart-tooltip p {margin:.3rem 0}
+
+.model-branch-pills {display:inline-flex;flex-wrap:wrap;gap:.35rem;padding:.3rem;margin:.3rem 0 1rem;background:#e9ede3;border-radius:999px}
+.model-branch-pills button {border:1px solid transparent;border-radius:999px;padding:.65rem 1.15rem;background:transparent;color:#36513e;font:inherit;cursor:pointer}
+.model-branch-pills button:hover {background:#dce4d4}
+.model-branch-pills button[aria-pressed="true"] {background:#36513e;color:#fffdf5;border-color:#36513e}
+.model-branch-pills button:focus-visible {outline:2px solid #446c46;outline-offset:3px}

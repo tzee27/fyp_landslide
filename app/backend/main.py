@@ -260,6 +260,20 @@ def incident_records():
 @app.get("/api/dashboard")
 def dashboard():
     pilot_cells = pilot_cell_count()
+    from datetime import datetime, UTC
+    from incident_updates import COLLECTION, DATABASE
+    from environmental_analytics import OUTPUT, MAP_OUTPUT
+    sources=[]
+    for name,purpose,path in (
+        ('Curated landslide inventory','Original historical candidates from JMG, COOLR and GFLD',INVENTORY),
+        ('Collected incident evidence','Stored publisher reports; approval remains separate',COLLECTION),
+        ('Incident review records','Approved additions and retained review history',DATABASE),
+        ('Environmental observations','Cached weather observations; observation dates are shown in Environmental Analytics',OUTPUT),
+        ('Environmental reference samples','Fixed reference-point measurements; source periods differ from export time',MAP_OUTPUT),
+    ):
+        available=path.is_file()
+        sources.append({'name':name,'purpose':purpose,'status':'Available' if available else 'Not configured',
+                        'updatedAt':datetime.fromtimestamp(path.stat().st_mtime,UTC).isoformat() if available else None,'url':None})
     return {
         **incident_records(),
         "pilotGridCellCount": pilot_cells,
@@ -267,13 +281,5 @@ def dashboard():
         "modelEvaluation": read_model_evaluation(),
         "modelComparison": read_model_comparison(),
         "academicEvaluation": academic_status(),
-        "sources": [
-            {
-                "name": "Curated landslide inventory",
-                "purpose": "Historical candidate records from JMG, COOLR and GFLD",
-                "status": "Available",
-                "updatedAt": None,
-                "url": None,
-            },
-        ],
+        "sources": sources,
     }

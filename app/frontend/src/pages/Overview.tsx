@@ -146,8 +146,7 @@ export default function Overview() {
             </Link>
           </div>
           <div className="hero-footnote">
-            <span className="status-dot" /> Semi-dynamic decision support{" "}
-            <span className="separator">/</span> Research in progress
+            <span className="status-dot" /> Semi-dynamic decision support
           </div>
         </div>
         <Suspense fallback={<div className="globe-stage skeleton" />}>
