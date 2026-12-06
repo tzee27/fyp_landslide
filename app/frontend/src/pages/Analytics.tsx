@@ -112,6 +112,7 @@ function WeatherView({factor,series,region,catalog}:{factor:Factor;series:string
     setCustom({start:first<source.first?source.first:first,end:latest});
   };
   const sum=result?.summary,water=factor==="moisture",unit=source.unit;
+  const measurementAxis = `${info.name} (${unit})`;
   const complete=result?.comparison.filter(x=>x.value!==null)??[];
   const missing=result?.comparison.filter(x=>x.value===null)??[];
   const job=result?.job;
@@ -134,8 +135,10 @@ function WeatherView({factor,series,region,catalog}:{factor:Factor;series:string
     <div className="analysis-layout"><section><h2>{info.name} in {region}</h2><p>{source.product}{series.endsWith("_hourly") && (water?" · daily mean of 24 hourly observations":" · sum of 24 hourly increments ending 01:00 through the following 00:00 UTC")}</p><p>{start} — {end} UTC · {result.resolution} · {unit}</p>
       <div className="analysis-metrics"><div><small>{water?"Mean water content":"Cumulative depth"}</small><strong>{number(sum.value)} {sum.value!==null&&unit}</strong></div>
       {water&&<div><small>Daily minimum</small><strong>{number(sum.min)}</strong></div>}<div><small>Daily maximum</small><strong>{number(sum.max)} {sum.max!==null&&unit}</strong></div><div><small>Eligible days</small><strong>{sum.count} / {sum.expected}</strong></div></div>
-      {result.chart.some(x=>x.value!==null)?<ResponsiveContainer width="100%" height={340}><ComposedChart data={result.chart} margin={{left:8,right:16,bottom:12}}>
-        <CartesianGrid vertical={false} stroke="#dfded4" strokeDasharray="3 5"/><XAxis dataKey="date" minTickGap={35} tick={{fontSize:12}}/><YAxis width={70} tick={{fontSize:12}}/>
+      {result.chart.some(x=>x.value!==null)?<ResponsiveContainer width="100%" height={340}><ComposedChart data={result.chart} margin={{left:12,right:16,bottom:24}}>
+        <CartesianGrid vertical={false} stroke="#dfded4" strokeDasharray="3 5"/>
+        <XAxis dataKey="date" minTickGap={35} tick={{fontSize:12}} height={46} label={{value:"Observation period (UTC)",position:"insideBottom",offset:0}}/>
+        <YAxis width={86} tick={{fontSize:12}} label={{value:measurementAxis,angle:-90,position:"insideLeft"}}/>
         <Tooltip labelFormatter={(label,items)=>String(label)+" – "+(items[0]?.payload.through??label)+" UTC"} formatter={v=>number(Number(v))+" "+unit}/>
         {water?<Line dataKey="value" name={info.name} stroke={info.color} strokeWidth={3} connectNulls={false} isAnimationActive={false}/>:factor==="runoff"&&result.chart.length>20?<Area dataKey="value" name={info.name} stroke={info.color} fill="#dce7ee" connectNulls={false}/>:<Bar dataKey="value" name={info.name} fill={info.color} maxBarSize={48}/>}</ComposedChart></ResponsiveContainer>:<p>{job?.state==="running"||job?.state==="queued"?"Retrieving observations for this range…":job?.state==="error"?"Retrieval failed. Retry to resume from the last saved batch.":"No eligible observations for this region and date range."}</p>}
       {result.missing.length>0&&<details><summary>{result.missing.length} incomplete or unavailable days</summary><p >{result.belowCoverage} days below 95% spatial coverage. {result.uncached} days without a processed daily observation.</p><p className="missing-dates">{result.missing.join(", ")}</p></details>}
@@ -146,8 +149,9 @@ function WeatherView({factor,series,region,catalog}:{factor:Factor;series:string
       {water&&direction.length>1&&" The last displayed value is "+(direction.at(-1)!.value!>direction[0].value!?"higher than":direction.at(-1)!.value!<direction[0].value!?"lower than":"equal to")+" the first."}</p>
       <h3>Data Quality</h3><p>{sum.count} of {sum.expected} UTC days eligible in {region}, {start} through {end}. {sum.coverage!==null&&"Lowest recorded spatial coverage: "+number(100*sum.coverage)+"%. "}{source.product} · {factor==="rainfall"?"0.1° half-hourly precipitation rates integrated to mm":"approximately 11 km daily land reanalysis"}. Each daily result requires at least 95% area coverage. Regional averages can conceal local variation.</p></aside></div>
       <details className="state-board"><summary>Compare states and territories</summary><p>Ranked by {water?"mean soil moisture":"cumulative depth"} over the same {sum.expected} days. Putrajaya has no separate GAUL 2015 region.</p>
-      {complete.length>0&&<ResponsiveContainer width="100%" height={50+complete.length*34}><ComposedChart layout="vertical" data={complete} margin={{right:24}}>
-        <XAxis type="number" unit={" "+unit}/><YAxis dataKey="name" type="category" width={148} interval={0} tick={{fontSize:12}}/>
+      {complete.length>0&&<ResponsiveContainer width="100%" height={70+complete.length*34}><ComposedChart layout="vertical" data={complete} margin={{left:12,right:24,bottom:14}}>
+        <XAxis type="number" height={46} label={{value:measurementAxis,position:"insideBottom",offset:0}}/>
+        <YAxis dataKey="name" type="category" width={176} interval={0} tick={{fontSize:12}} label={{value:"State or territory",angle:-90,position:"insideLeft"}}/>
         <Tooltip formatter={(v,_name,item)=>number(Number(v))+" "+unit+" · minimum spatial coverage "+number(100*item.payload.coverage)+"%"}/>
         <Bar dataKey="value" name={info.name} maxBarSize={19}>{complete.map(r=><Cell key={r.name} fill={r.name===region?"#324e3d":colors[catalog.regions.indexOf(r.name)%colors.length]}/>)}</Bar></ComposedChart></ResponsiveContainer>}
         {missing.length>0&&<p>Incomplete regions · {missing.map(r=>r.name).join(", ")}</p>}</details>

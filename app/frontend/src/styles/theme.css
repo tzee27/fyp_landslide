@@ -1868,10 +1868,6 @@ tr:last-child td {
   .incidents-grid {
     grid-template-columns: 1fr;
   }
-  .incident-list {
-    max-height: 410px;
-    overflow: auto;
-  }
   .incident-detail {
     padding: 22px 17px;
   }

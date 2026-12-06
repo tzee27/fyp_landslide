@@ -72,6 +72,17 @@ export function EvidenceDecision({record,onSaved}:{record:Incident;onSaved:()=>v
   return <form className="filterbar incident-review" onSubmit={submit}><h3>Evidence disposition</h3><label>Status<select name="status">{['pending review','partially verified','insufficient location information','duplicate','rejected'].map(s=><option key={s}>{s}</option>)}</select></label><label>Review notes<textarea name="notes" required maxLength={2000}/></label><label>Reviewer token (remote review)<input name="token" type="password" autoComplete="off"/></label><button disabled={saving}>Save evidence decision</button>{error&&<p role="alert">{error}</p>}</form>;
 }
 
+const measurementUnits: Record<string, string> = {
+  degrees: '°', '1/m': 'm⁻¹', 'g/cm3': 'g/cm³', 'm3/m3': 'm³/m³', km2: 'km²',
+};
+
+function observationDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T00:00:00(?:\.000)?Z$/.test(value)) return value;
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  }).format(new Date(value)) + ' UTC';
+}
+
 export function IncidentEnvironment({record}:{record:Incident}){
   const [assessment,setAssessment]=useState<Record<string,string|number|null>>(),[error,setError]=useState('');
   const approved=record.kind==='new-inventory';
@@ -102,10 +113,37 @@ export function IncidentEnvironment({record}:{record:Incident}){
       <h4>Automatically extracted measurements</h4>
       <p role="status">{env.lastError==='EARTH_ENGINE_PROJECT is not configured for enrichment'?'Environmental retrieval is waiting for the backend Earth Engine project configuration.':env.status==='awaiting verified coordinates/date'&&requirements.length?'Waiting for the verification above.':environmentalStatus[env.status]??'Environmental measurements are not yet available'} &middot; {completeNames.length}/{env.featureOrder?.length??26} predictors available.</p>
       <progress aria-label="Environmental predictors available" max={env.featureOrder?.length??26} value={completeNames.length}/>
-      {env.observationEndExclusive&&<p className="microcopy">Only pre-occurrence observations are used, ending before {env.observationEndExclusive}. These measurements do not confirm the incident location.</p>}
+      {env.observationEndExclusive&&<p className="microcopy">Observation cutoff: before {observationDate(env.observationEndExclusive)}. These measurements describe the reviewed location.</p>}
       {!!env.outOfRangeFeatures?.length&&<p>Outside model support: {env.outOfRangeFeatures.map(measurementLabel).join(', ')}.</p>}
       <details><summary>Environmental measurements ({completeNames.length}/{env.featureOrder?.length??26})</summary>
-        {measurementGroups.map(group=>{const entries=completeNames.filter(name=>measurements[name]?.group===group);return entries.length>0&&<div key={group}><h4>{group==='Hydrological'?'Hydrology':group==='Meteorological'?'Weather':group}</h4><table><thead><tr><th>Measurement</th><th>Value</th><th>Source / period</th></tr></thead><tbody>{entries.map(name=>{const f=env.features![name];return <tr key={name}><td>{measurementLabel(name)}</td><td>{measurementValue(f.value)} {f.unit}</td><td>{f.source} &middot; {f.sourceVersion}<br/>{Object.values(f.window??{}).join(' to ')}</td></tr>;})}</tbody></table></div>;})}
+        {measurementGroups.map(group => {
+          const entries = completeNames.filter(name => measurements[name]?.group === group);
+          if (!entries.length) return null;
+          return <section className="incident-measurement-group" key={group}>
+            <h4>{group === 'Hydrological' ? 'Hydrology' : group === 'Meteorological' ? 'Weather' : group}</h4>
+            <dl className="incident-measurements">
+              {entries.map(name => {
+                const feature = env.features![name];
+                const label = measurementLabel(name).replace(/ \((?:m|°|m⁻¹|%|g\/cm³|km²|m³\/m³|mm)\)$/, '');
+                const unit = measurementUnits[feature.unit] ?? feature.unit;
+                const {start, endExclusive, referencePeriod} = feature.window ?? {};
+                const version = feature.sourceVersion;
+                const source = version && version !== 'antecedent' && !feature.source.includes(version) && version !== referencePeriod
+                  ? `${feature.source} · ${version}` : feature.source;
+                const period = start && endExclusive
+                  ? `${observationDate(start)} to before ${observationDate(endExclusive)}`
+                  : referencePeriod && !source.includes(referencePeriod) ? referencePeriod : '';
+                return <div className="incident-measurement" key={name}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <strong>{measurementValue(feature.value)} {unit || '(unit unavailable)'}</strong>
+                    <small>{source}{period && <><br />{period}</>}</small>
+                  </dd>
+                </div>;
+              })}
+            </dl>
+          </section>;
+        })}
         {!completeNames.length&&<p>No environmental measurements have been retrieved yet.</p>}
         {!!missingNames.length&&<><h4>Missing predictors</h4><ul>{missingNames.map(name=><li key={name}>{measurementLabel(name)}: {env.features?.[name]?.missingReason??(['queued','extracting','running'].includes(env.status)?'Retrieval pending.':requirements.length?'Awaiting verification.':env.lastError??'No valid sample is available.')}</li>)}</ul></>}
         {env.errors&&Object.keys(env.errors).length>0&&<><h4>Source limitations</h4>{Object.entries(env.errors).map(([source,reason])=><p key={source}>{source}: {reason}</p>)}</>}

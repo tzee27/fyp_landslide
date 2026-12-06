@@ -2,7 +2,7 @@ import {evidenceLabel} from "../services/measurementLabels";
 import {cleanArticleUrl} from '../services/api';
 import ModelImpact from "../components/ModelImpact";
 import {CloudRefresh} from "../components/CloudRefresh";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {Incident} from "../types";
 import { useSearchParams } from "react-router-dom";
@@ -13,9 +13,19 @@ import { kindLabels } from "../mocks/data";
 import TerrainMap from "../components/TerrainMap";
 import IncidentReview, {EvidenceDecision, IncidentEnvironment} from "../components/IncidentReview";
 import { occurrenceNewestFirst } from "../services/incidentDates";
+
+const recordsPerPage = 8;
+
+function visiblePageNumbers(current: number, total: number) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const firstInterior = Math.max(2, Math.min(current - 1, total - 3));
+  return [1, firstInterior, firstInterior + 1, firstInterior + 2, total];
+}
+
 export default function Incidents() {
   const { data, refreshIncidents:refresh, incidentsLoading:loading, incidentsError } = useData();
   const [params, setParams] = useSearchParams();
+  const listHeading = useRef<HTMLDivElement>(null);
   const reviewing = !isDemo && params.get("tab") === "updates";
   const [state, setState] = useState("All states"),
     [search, setSearch] = useState(""),
@@ -23,16 +33,26 @@ export default function Incidents() {
     [to, setTo] = useState("");
   const actionablePending=useMemo(()=>(data?.pendingUpdates??[]).filter(i=>!['duplicate','rejected','approved'].includes(i.evidenceStatus??'')),[data?.pendingUpdates]);
   const pendingCount=actionablePending.length;
-  function clearFilters(){setState("All states");setSearch("");setFrom("");setTo("");}
-  useEffect(()=>{clearFilters();},[reviewing]);
+  function resetFilters(){setState("All states");setSearch("");setFrom("");setTo("");}
+  useEffect(()=>{resetFilters();},[reviewing]);
   const all = useMemo(
     () => [...((reviewing ? actionablePending : data?.incidents) ?? [])].sort(occurrenceNewestFirst),
     [data?.incidents, actionablePending, reviewing],
   );
   function showSection(updates: boolean, id?: string) {
-    clearFilters();
-    setParams(previous=>{const next=new URLSearchParams(previous);next.delete('id');next.delete('tab');if(updates)next.set('tab','updates');if(id)next.set('id',id);return next;});
+    resetFilters();
+    setParams(previous=>{const next=new URLSearchParams(previous);next.delete('id');next.delete('tab');next.delete('page');if(updates)next.set('tab','updates');if(id)next.set('id',id);return next;});
   }
+  function resetPage() {
+    if (!params.has("page") && !params.has("id")) return;
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete("page");
+      next.delete("id");
+      return next;
+    }, { replace: true });
+  }
+  function clearFilters() { resetFilters(); resetPage(); }
   const filtered = all.filter(
     (i) => {
       const date = i.occurredAt ?? i.reportedAt ?? "";
@@ -47,8 +67,28 @@ export default function Incidents() {
       );
     },
   );
-  const selected =
-    filtered.find((i) => i.id === params.get("id")) ?? filtered[0];
+  const totalPages = Math.max(1, Math.ceil(filtered.length / recordsPerPage));
+  const requestedPage = Number(params.get("page"));
+  const selectedIndex = filtered.findIndex(record => record.id === params.get("id"));
+  const page = selectedIndex >= 0 ? Math.floor(selectedIndex / recordsPerPage) + 1
+    : Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, totalPages)) : 1;
+  const pageStart = (page - 1) * recordsPerPage;
+  const pageRecords = filtered.slice(pageStart, pageStart + recordsPerPage);
+  const selected = selectedIndex >= 0 ? filtered[selectedIndex] : pageRecords[0];
+  const pageNumbers = visiblePageNumbers(page, totalPages);
+
+  function goToPage(nextPage: number) {
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete("id");
+      if (nextPage === 1) next.delete("page");
+      else next.set("page", String(nextPage));
+      return next;
+    });
+    if (listHeading.current && listHeading.current.getBoundingClientRect().top < 0) {
+      listHeading.current.scrollIntoView({ block: "start" });
+    }
+  }
   return (
     <div className="page">
       <PageHeader
@@ -93,30 +133,30 @@ export default function Incidents() {
           <input
             placeholder="Title, record ID, locality, district or state"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); resetPage(); }}
           />
           </span>
         </label>
         <label>
           State
-          <select value={state} onChange={(e) => setState(e.target.value)}>
+          <select value={state} onChange={(e) => { setState(e.target.value); resetPage(); }}>
             <option>All states</option>
             {[...new Set(all.map((i) => i.state))].map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
         </label>
-        <label>Date from<input type="date" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label>
-        <label>Date to<input type="date" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></label>
+        <label>Date from<input type="date" value={from} max={to||undefined} onChange={e=>{setFrom(e.target.value);resetPage();}}/></label>
+        <label>Date to<input type="date" value={to} min={from||undefined} onChange={e=>{setTo(e.target.value);resetPage();}}/></label>
         <button type="button" onClick={clearFilters}>Clear filters</button>
       </div>
       {!isDemo&&<ModelImpact/>}
       <DataGate>
         <div className="incidents-grid">
           <section className="incident-list">
-            <div className="list-heading">
+            <div className="list-heading" ref={listHeading}>
               <span className="eyebrow">{reviewing ? "UPDATES TO REVIEW" : "REPORT NOTEBOOK"}</span>
-              <span>{filtered.length} records · Newest occurrence first</span>
+              <span aria-live="polite">{pageRecords.length ? `${pageStart + 1}–${pageStart + pageRecords.length} of ${filtered.length} records` : "0 records"} &middot; Newest occurrence first</span>
             </div>
             {filtered.length === 0 ? (
               <div className="empty">
@@ -129,7 +169,7 @@ export default function Incidents() {
                 </button>
               </div>
             ) : (
-              filtered.map((i) => (
+              pageRecords.map((i) => (
                 <button
                   className={
                     "incident-item " + (selected?.id === i.id ? "selected" : "")
@@ -153,6 +193,17 @@ export default function Incidents() {
                 </button>
               ))
             )}
+            {totalPages > 1 && <nav className="incident-pagination" aria-label="Inventory pagination">
+              <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>Previous</button>
+              <div className="incident-page-numbers">
+                {pageNumbers.map((number, index) => <span key={number}>
+                  {index > 0 && number - pageNumbers[index - 1] > 1 && <span className="page-ellipsis" aria-hidden="true">&hellip;</span>}
+                  <button type="button" aria-label={`Page ${number}`} aria-current={number === page ? "page" : undefined}
+                    onClick={() => goToPage(number)}>{number}</button>
+                </span>)}
+              </div>
+              <button type="button" disabled={page === totalPages} onClick={() => goToPage(page + 1)}>Next</button>
+            </nav>}
           </section>
           {selected && (
             <article key={selected.id} className="incident-detail" aria-label="Selected incident details">
