@@ -13,7 +13,6 @@ export const measurements: Record<string, {label:string; group:string}> = {
   soil_bdod_surface:{label:'Surface Soil Bulk Density (g/cm³)',group:'Soil'},
   road_distance_m:{label:'Road Distance (m)',group:'Proximity'},
   waterway_distance_m:{label:'Waterway Distance (m)',group:'Proximity'},
-  landcover_pre_event_class:{label:'Pre-event Land Cover',group:'Vegetation'},
   ndvi_pre_event:{label:'Pre-event NDVI',group:'Vegetation'},
   ndvi_change_2y:{label:'Two-Year NDVI Change',group:'Vegetation'},
   forest_loss_5y_250m_pct:{label:'Five-Year Forest Loss, 250 m Radius (%)',group:'Vegetation'},

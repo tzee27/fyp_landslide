@@ -228,7 +228,7 @@ export default function Overview() {
                 tells a story.
               </h2>
               <p>
-                Terrain. Rainfall. Soil. Land cover.
+                Terrain. Rainfall. Soil.
                 <br />
                 Explore the factors behind susceptibility.
               </p>

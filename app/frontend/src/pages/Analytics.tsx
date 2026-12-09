@@ -1,10 +1,8 @@
 import {CloudRefresh} from "../components/CloudRefresh";
 import {useEffect,useState} from "react";
 import {Area,Bar,CartesianGrid,Cell,ComposedChart,Line,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
-import coverClasses from "../services/landCoverClasses.json";
 import {Link} from "react-router-dom";
 import {PageHeader} from "../components/Common";
-import {LandCoverAnalytics} from "../components/LandCoverAnalytics";
 import {apiBase,apiGet} from "../services/api";
 import {useMapDates} from "../hooks/useMapDates";
 
@@ -22,7 +20,6 @@ const references:Record<string,[string,string,string]>={
   road:["Road distance","m","Pinned January 2022 nearest-line distance; not current road conditions."],
   waterway:["Waterway distance","m","Pinned January 2022 nearest-line distance."],
   ndvi:["Reference NDVI","index","Annual pre-reference vegetation composite."],
-  landcover:["Land-cover composition","class code","GLC_FCS30D category counts at sampled points. Contextual information only, not a predictor of the final temporal model."]
 };
 type Source={product:string;unit:string;first:string;last:string;latest:Record<string,string>;sourceTimestamp:string;recentDays?:Record<string,{slots:number;exact:boolean}>};
 type Catalog={refreshMode?:"cloud"|"local";regions:string[];sources:Record<string,Source>;refreshedAt:string;lastRefresh:string|null;refresh:{state:string;updated:string;detail:string}|null};
@@ -37,9 +34,10 @@ const colors=["#6e8997","#b48352","#8b7c9b","#629290","#7887a6","#b27f72"];
 
 export default function Analytics(){
   const [catalog,setCatalog]=useState<Catalog>(),[error,setError]=useState("");
-  const [reference,setReference]=useState("elevation"),[showReference,setShowReference]=useState(false);
+  const [section,setSection]=useState<"dynamic"|"static">("dynamic");
+  const [reference,setReference]=useState("elevation");
   const [sourceChoice,setSourceChoice]=useState("latest");
-  const [choice,setChoice]=useState(new URLSearchParams(location.search).get("factor")==="cover"?"cover":"rainfall"),[region,setRegion]=useState("Whole Malaysia");
+  const [choice,setChoice]=useState<Factor>("rainfall"),[region,setRegion]=useState("Whole Malaysia");
   useEffect(()=>{
     const c=new AbortController();
     const load=()=>apiGet<Catalog>(root+"/catalog",c.signal).then(x=>{setCatalog(x);setError("")}).catch(e=>{if(!c.signal.aborted)setError(e.message)});
@@ -50,17 +48,31 @@ export default function Analytics(){
   const useHourly=Boolean(catalog?.sources[hourlyKey]) && (sourceChoice==="hourly" || (sourceChoice==="latest" && (catalog?.sources[hourlyKey]?.latest[region]??"")>(catalog?.sources[choice]?.latest[region]??"")));
   const series=useHourly?hourlyKey:choice;
   return <div className="page environmental-page"><PageHeader number="03" title="Environmental Analytics" description="Explore environmental conditions across Malaysia’s slopes."/>
-    <div className="filterbar"><label>Environmental factor<select value={choice} onChange={e=>{setChoice(e.target.value);setSourceChoice("latest")}}>
-      {Object.entries(dynamic).map(([k,d])=><option key={k} value={k}>{d.name}</option>)}<option value="cover">Land-cover composition and change</option>
-      </select></label>
+    <div className="filterbar incident-toolbar">
+      <nav className="incident-tabs" aria-label="Environmental Analytics sections">
+        <button type="button" aria-pressed={section==="dynamic"} aria-controls="dynamic-analytics" onClick={()=>setSection("dynamic")}>Dynamic conditions</button>
+        <button type="button" aria-pressed={section==="static"} aria-controls="static-analytics" onClick={()=>setSection("static")}>Static references</button>
+      </nav>
+    </div>
+    <div className="filterbar">
+      {section==="dynamic" ? <label>Environmental factor<select value={choice} onChange={e=>{setChoice(e.target.value as Factor);setSourceChoice("latest")}}>
+        {Object.entries(dynamic).map(([k,d])=><option key={k} value={k}>{d.name}</option>)}
+      </select></label> : <label>Reference factor <select value={reference} onChange={e=>setReference(e.target.value)}>
+        {Object.entries(references).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}
+      </select></label>}
       <label>Geography<select value={region} onChange={e=>setRegion(e.target.value)}>{(catalog?.regions??[region]).map(s=><option key={s}>{s}</option>)}</select></label>
-      {(choice==="moisture"||choice==="runoff")&&<label>Observation source<select value={sourceChoice} onChange={e=>setSourceChoice(e.target.value)}>
+      {section==="dynamic"&&(choice==="moisture"||choice==="runoff")&&<label>Observation source<select value={sourceChoice} onChange={e=>setSourceChoice(e.target.value)}>
         <option value="latest">Latest eligible observations</option><option value="daily">ERA5-Land daily observations</option>
-        {catalog?.sources[hourlyKey]&&<option value="hourly">ERA5-Land hourly-derived daily</option>}</select></label>}</div>
+        {catalog?.sources[hourlyKey]&&<option value="hourly">ERA5-Land hourly-derived daily</option>}</select></label>}
+    </div>
     {error && <p role="alert">{error}</p>}
-    {choice==="cover"?<LandCoverAnalytics region={region}/>:catalog?<WeatherView key={series} series={series} factor={choice as Factor} region={region} catalog={catalog}/>:!error&&<p role="status">Loading source availability…</p>}
-    <details className="state-board" onToggle={e=>setShowReference(e.currentTarget.open)}><summary>Static Reference</summary>{showReference && <><label>Reference factor <select value={reference} onChange={e=>setReference(e.target.value)}>{Object.entries(references).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}</select></label><ReferenceView key={region+reference} region={region} factor={reference}/></>}</details>
-    <CloudRefresh environmental={{region,sources:catalog?(choice==='cover'?Object.entries(catalog.sources).filter(([key])=>['rainfall','moisture','runoff'].includes(key)).map(([,source])=>source):catalog.sources[series]?[catalog.sources[series]]:[]):[],refreshedAt:catalog?.refreshedAt,lastRefresh:catalog?.lastRefresh,refreshMode:catalog?.refreshMode,refresh:catalog?.refresh}}/>
+    <div id="dynamic-analytics" hidden={section!=="dynamic"}>
+      {catalog?<WeatherView key={series} series={series} factor={choice} region={region} catalog={catalog}/>:!error&&<p role="status">Loading source availability…</p>}
+      <CloudRefresh environmental={{region,sources:catalog?.sources[series]?[catalog.sources[series]]:[],refreshedAt:catalog?.refreshedAt,lastRefresh:catalog?.lastRefresh,refreshMode:catalog?.refreshMode,refresh:catalog?.refresh}}/>
+    </div>
+    <div id="static-analytics" hidden={section!=="static"}>
+      {section==="static"&&<ReferenceView key={region+reference} region={region} factor={reference}/>}
+    </div>
   </div>;
 }
 
@@ -164,33 +176,31 @@ function ReferenceView({factor,region}:{factor:string;region:string}){
   const [name,unit,meaning]=references[factor];
   useEffect(()=>{const c=new AbortController();apiGet<NonNullable<typeof result>>(root+"/reference-summary?"+new URLSearchParams({factor,region}),c.signal).then(setResult).catch(e=>{if(!c.signal.aborted)setError(e.message)});return ()=>c.abort()},[factor,region]);
   if(!result)return <p role="status">{error||"Loading reference samples…"}</p>;
-  const soil=factor==='soil',landcover=factor==='landcover',distance=factor==='road'||factor==='waterway';
-  const horizontal=soil||landcover||distance;
+  const soil=factor==='soil',distance=factor==='road'||factor==='waterway';
+  const horizontal=soil||distance;
   const format=(value:number)=>value.toLocaleString('en-MY',{maximumFractionDigits:Math.abs(value)>0&&Math.abs(value)<0.01?8:factor==='ndvi'||factor==='wetness'?4:2});
   const chart=soil?['clay','sand','silt'].map((key,i)=>({label:key[0].toUpperCase()+key.slice(1),value:Number(result.chart[0]?.[key]),count:result.n,percent:0,color:['#985f45','#d7b56e','#749377'][i]})):
     result.chart.map(row=>{
       const count=Number(row.count),percent=100*count/result.n;
-      const category=landcover?coverClasses.find(c=>c.code===Number(row.label)):undefined;
       const lower=typeof row.lower==='number'?row.lower:undefined,upper=typeof row.upper==='number'?row.upper:undefined;
-      const label=landcover?(category?.name??'Class '+row.label):lower!==undefined&&upper!==undefined?format(lower)+' - '+format(upper):lower!==undefined?'At least '+format(lower):upper!==undefined?'Below '+format(upper):String(row.label).replace(/-?\d+(?:\.\d+)?e[+-]?\d+/gi,n=>format(Number(n)));
-      return {label,value:landcover?percent:count,count,percent,color:category?.color??(factor==='ndvi'?'#629290':'#b28058')};
+      const label=lower!==undefined&&upper!==undefined?format(lower)+' - '+format(upper):lower!==undefined?'At least '+format(lower):upper!==undefined?'Below '+format(upper):String(row.label).replace(/-?\d+(?:\.\d+)?e[+-]?\d+/gi,n=>format(Number(n)));
+      return {label,value:count,count,percent,color:(factor==='ndvi'?'#629290':'#b28058')};
     });
-  const chartNote=soil?'Mean clay, sand and silt percentages':landcover?'Share of valid sampled points by land-cover class':distance?'Sample frequency by distance band':factor==='slope'?'Sample frequency by slope interval':'Distribution of valid sample points';
-  const valueTitle=soil?'Mean soil fraction (%)':landcover?'Valid sample points (%)':'Sample count';
-  const categoryTitle=soil?'Soil fraction':landcover?'GLC_FCS30D class':distance?'Distance band (m)':factor==='slope'?'Slope interval (degrees)':name+' ('+unit+')';
+  const chartNote=soil?'Mean clay, sand and silt percentages':distance?'Sample frequency by distance band':factor==='slope'?'Sample frequency by slope interval':'Distribution of valid sample points';
+  const valueTitle=soil?'Mean soil fraction (%)':'Sample count';
+  const categoryTitle=soil?'Soil fraction':distance?'Distance band (m)':factor==='slope'?'Slope interval (degrees)':name+' ('+unit+')';
   const shortLabel=(value:string)=>value.length>25?value.slice(0,23)+'...':value;
   return <div className="analysis-layout reference-layout"><section><h2>{name} in {region}</h2>
-    <p>{result.referencePeriod} &middot; {unit}</p><p className="microcopy">Fixed reference data &middot; assessment baseline {result.date}. Not updated by the latest-observation controls above.</p>
-    {factor==='landcover'&&<p className="microcopy">Context only - excluded from the final temporal model predictors.</p>}
+    <p>{result.referencePeriod} &middot; {unit}</p><p className="microcopy">Fixed reference data &middot; assessment baseline {result.date}.</p>
     <h3 className="reference-chart-title">{chartNote}</h3>
     {!result.n?<p>No measured samples in this geography.</p>:<ResponsiveContainer width="100%" height={horizontal?Math.max(360,chart.length*36+80):360}>
       <ComposedChart layout={horizontal?'vertical':'horizontal'} data={chart} barCategoryGap={horizontal||factor==='slope'?'18%':1} margin={{top:12,right:20,bottom:40,left:12}}>
         <CartesianGrid vertical={horizontal} horizontal={!horizontal} stroke="#dfded4"/>
-        <XAxis type={horizontal?'number':'category'} dataKey={horizontal?undefined:'label'} domain={horizontal&&(soil||landcover)?[0,100]:undefined} allowDecimals={soil||landcover} tickFormatter={horizontal?v=>format(Number(v)):undefined} minTickGap={28} tick={{fontSize:12}} label={{value:horizontal?valueTitle:categoryTitle,position:'bottom',offset:18}}/>
+        <XAxis type={horizontal?'number':'category'} dataKey={horizontal?undefined:'label'} domain={horizontal&&soil?[0,100]:undefined} allowDecimals={soil} tickFormatter={horizontal?v=>format(Number(v)):undefined} minTickGap={28} tick={{fontSize:12}} label={{value:horizontal?valueTitle:categoryTitle,position:'bottom',offset:18}}/>
         <YAxis type={horizontal?'category':'number'} dataKey={horizontal?'label':undefined} width={horizontal?155:78} interval={horizontal?0:undefined} allowDecimals={false} tickFormatter={horizontal?v=>shortLabel(String(v)):v=>format(Number(v))} tick={{fontSize:12}} label={{value:horizontal?categoryTitle:valueTitle,angle:-90,position:'insideLeft',offset:0}}/>
         <Tooltip content={({active,payload})=>{
           const row=payload?.[0]?.payload as typeof chart[number]|undefined;
-          return active&&row?<div className="reference-chart-tooltip"><strong>{row.label}{!soil&&!landcover?' '+unit:''}</strong><p>{soil?'Mean soil fraction: '+format(row.value)+'%':format(row.count)+' sample points ('+format(row.percent)+'% of valid samples)'}</p>{soil&&<p>Based on {format(result.n)} complete soil samples.</p>}{landcover&&<p>Sample composition, not land-area coverage.</p>}</div>:null;
+          return active&&row?<div className="reference-chart-tooltip"><strong>{row.label}{!soil?' '+unit:''}</strong><p>{soil?'Mean soil fraction: '+format(row.value)+'%':format(row.count)+' sample points ('+format(row.percent)+'% of valid samples)'}</p>{soil&&<p>Based on {format(result.n)} complete soil samples.</p>}</div>:null;
         }}/>
         <Bar dataKey="value" name={valueTitle} maxBarSize={horizontal?26:undefined}>{chart.map((row,i)=><Cell key={i} fill={row.color}/>)}</Bar>
       </ComposedChart>

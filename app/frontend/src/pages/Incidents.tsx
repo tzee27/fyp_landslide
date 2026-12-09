@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {Incident} from "../types";
 import { useSearchParams } from "react-router-dom";
-import { ArrowUpRight, RefreshCw, Search } from "lucide-react";
+import { ArrowUpRight, RefreshCw, Search, X } from "lucide-react";
 import { isDemo, useData } from "../app/DataProvider";
 import { PageHeader, DemoNote, DataGate } from "../components/Common";
 import { kindLabels } from "../mocks/data";
@@ -15,6 +15,13 @@ import IncidentReview, {EvidenceDecision, IncidentEnvironment} from "../componen
 import { occurrenceNewestFirst } from "../services/incidentDates";
 
 const recordsPerPage = 8;
+
+function incidentDate(value?: string | null) {
+  if (!value) return 'Unresolved';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value+'T00:00:00Z');
+  return Number.isNaN(date.valueOf()) ? value : date.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+}
 
 function visiblePageNumbers(current: number, total: number) {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -26,6 +33,7 @@ export default function Incidents() {
   const { data, refreshIncidents:refresh, incidentsLoading:loading, incidentsError } = useData();
   const [params, setParams] = useSearchParams();
   const listHeading = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const reviewing = !isDemo && params.get("tab") === "updates";
   const [state, setState] = useState("All states"),
     [search, setSearch] = useState(""),
@@ -104,7 +112,7 @@ export default function Incidents() {
         </button>
         </nav>}
         <button className="incident-reload" onClick={refresh} disabled={loading}>
-          <RefreshCw size={14} /> Reload data
+          <RefreshCw size={14} aria-hidden="true" /> {loading ? "Reloading…" : "Reload data"}
         </button>
       </div>
       {incidentsError&&<p role="status">{incidentsError}{data ? ' Showing the last loaded records.' : ''}</p>}
@@ -126,17 +134,24 @@ export default function Incidents() {
         <span>Approved additions <b>{data?.collectionSummary?.approvedIncidents??0}</b></span>
       </div>
       <div className="filterbar incident-filters">
-        <label className="incident-search">
-          Search reports
-          <span className="incident-search-input">
-          <Search size={18} aria-hidden="true" />
-          <input
-            placeholder="Title, record ID, locality, district or state"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); resetPage(); }}
-          />
-          </span>
-        </label>
+        <div className="incident-search">
+          <label htmlFor="incident-search">Search reports</label>
+          <div className="incident-search-input">
+            <Search size={18} aria-hidden="true" />
+            <input
+              id="incident-search"
+              ref={searchInput}
+              placeholder="Title, record ID, locality, district or state"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); resetPage(); }}
+            />
+            {search && <button className="incident-search-clear" type="button" aria-label="Clear search" title="Clear search" onClick={() => {
+              setSearch("");
+              resetPage();
+              searchInput.current?.focus();
+            }}><X size={18} aria-hidden="true" /></button>}
+          </div>
+        </div>
         <label>
           State
           <select value={state} onChange={(e) => { setState(e.target.value); resetPage(); }}>
@@ -220,12 +235,21 @@ export default function Incidents() {
                     : selected.verificationStatus === "PARTIALLY_VERIFIED" ? "Partially verified" : "Pending review"}</span>
                 )}
               </div>
-              <p>{selected.description}</p>
-              <p>{[selected.locality,selected.district,selected.state].filter(Boolean).join(', ')}</p>
-              {reviewing&&<p className="verification-note">{!selected.coordinates&&'Verified coordinates are required. '}{!selected.occurredAt&&'Occurrence date is unresolved. '}Review source evidence and distinctness before approval.</p>}
-              <IncidentEnvironment key={'environment-'+selected.id} record={selected}/>
-              {!!selected.historicalDuplicateCandidates?.length&&<p>Possible historical duplicates: {selected.historicalDuplicateCandidates.map(r=>r.id+' ('+evidenceLabel(r.reason)+')').join('; ')}. Review before approving a distinct occurrence.</p>}
-              {selected.sourceImage && (
+              <dl className="incident-facts">
+                <div><dt>Occurrence date{reviewing ? ' (reported)' : ''}</dt><dd>{incidentDate(selected.occurredAt || selected.inventory?.originalDateValue)}{selected.inventory?.datePrecision && <> · {selected.inventory.datePrecision}</>}</dd></div>
+                <div><dt>Report date</dt><dd>{incidentDate(selected.reportedAt)}</dd></div>
+                <div><dt>Location</dt><dd>{[...new Set([selected.locality,selected.district,selected.state].filter(value=>value && !/^unknown\b/i.test(value)))].join(', ') || 'Unresolved'}</dd></div>
+                <div><dt>Reported impacts</dt><dd>{selected.impacts || 'Unspecified'}</dd></div>
+              </dl>
+              <section className="incident-detail-section"><h3>Report summary</h3><p>{selected.description}</p></section>
+              {reviewing&&<section className="incident-review-checks"><h3>Review checks</h3><ul>
+                {!selected.coordinates&&<li>Confirm the occurrence coordinates.</li>}
+                {!selected.occurredAt&&<li>Verify the occurrence date.</li>}
+                <li>Check the source evidence and confirm this is a distinct occurrence.</li>
+              </ul></section>}
+              <section className="incident-detail-section">
+              <h3>Evidence and related coverage</h3>
+              {selected.sourceImage && <details className="incident-detail-disclosure"><summary>Publisher image</summary>
                 <figure className="incident-source-image" key={selected.sourceImage.url}>
                   <a href={cleanArticleUrl(selected.sourceImage.articleUrl)} target="_blank" rel="noreferrer">
                     <img src={selected.sourceImage.url} alt={selected.sourceImage.credit} loading="lazy" decoding="async"
@@ -234,67 +258,8 @@ export default function Incidents() {
                   <figcaption>{selected.sourceImage.credit}</figcaption>
                   <p data-image-unavailable hidden>Publisher image unavailable. Stored report details and evidence remain available below.</p>
                 </figure>
-              )}
-              {selected.locator && <TerrainMap
-                key={'map-'+selected.id}
-                compact
-                incidents={[selected]}
-                showZones={false}
-                place={{
-                  center: selected.locator,
-                  zoom: selected.coordinates ? 9 : 8,
-                }}
-              />}
-              <p className="microcopy">
-                {selected.demo
-                  ? "Demonstration marker. Area locators are approximate."
-                  : selected.coordinates
-                    ? selected.kind === "new-inventory" ? "Reviewer-supplied location." : "Candidate coordinate from the curated inventory."
-                    : selected.locator ? "Source-reported location, unreviewed; the area marker does not establish a precise occurrence point." : "A displayable candidate point is unavailable."}
-              </p>
-              <dl className="details-list">
-                <div>
-                  <dt>Reported date</dt>
-                  <dd>{selected.reportedAt ?? "Not available"}</dd>
-                </div>
-                <div>
-                  <dt>{reviewing ? "Occurrence date as reported" : "Occurrence date"}</dt>
-                  <dd>
-                    {selected.occurredAt
-                      ? selected.occurredAt + (selected.inventory ? " · " + selected.inventory.datePrecision : "")
-                      : selected.inventory?.originalDateValue
-                        ? selected.inventory.originalDateValue + " · " + selected.inventory.datePrecision
-                        : "Not available"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Location precision</dt>
-                  <dd>{evidenceLabel(selected.coordinatePrecision||selected.precision)}{selected.uncertaintyMetres!=null&&` · uncertainty ${selected.uncertaintyMetres} m`}</dd>
-                </div>
-                <div>
-                  <dt>Candidate coordinates</dt>
-                  <dd>
-                    {selected.coordinates
-                      ? `${selected.coordinates[1].toFixed(5)}° N, ${selected.coordinates[0].toFixed(5)}° E`
-                      : "Not available"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Reported impacts</dt>
-                  <dd>{selected.impacts}</dd>
-                </div>
-                <div>
-                  <dt>Research model-use status</dt>
-                  <dd>{(selected.inventory?.modelUseStatus && evidenceLabel(selected.inventory.modelUseStatus)) ?? (selected.demo ? "Demonstration data" : "Excluded from model training")}</dd>
-                </div>
-                {selected.inventory && <>
-                  <div><dt>Source</dt><dd>{selected.inventory.source}</dd></div><div><dt>Source record</dt><dd>{selected.inventory.sourceRecordId}</dd></div>
-                  <div><dt>Curation status</dt><dd>{evidenceLabel(selected.inventory.curationStatus)}</dd></div>
-                  <div><dt>Coordinate status</dt><dd>{evidenceLabel(selected.inventory.coordinateStatus)}</dd></div>
-                  <div><dt>Verified unique event</dt><dd>{selected.inventory.verifiedUniqueEvent ? "Yes" : "No"}</dd></div>
-                </>}
-              </dl>
-              <h3 className="evidence-heading">Evidence & related coverage</h3>
+              </details>}
+              {!!selected.historicalDuplicateCandidates?.length&&<details className="incident-detail-disclosure"><summary>Possible historical matches ({selected.historicalDuplicateCandidates.length})</summary><ul>{selected.historicalDuplicateCandidates.map((r,i)=><li key={r.id+'-'+i}>{r.id} · {evidenceLabel(r.reason)}</li>)}</ul></details>}
               {selected.evidence.length ? (
                 selected.evidence.map((e, i) => (
                   <div className="evidence" key={i}>
@@ -320,7 +285,52 @@ export default function Incidents() {
                   No article references are attached to this record.
                 </p>
               )}
-              {selected.reviewNotes && <p><strong>Review notes</strong> {selected.reviewNotes}</p>}
+              </section>
+              <details className="incident-detail-disclosure"><summary>Location and inventory details</summary>
+              {selected.locator && <TerrainMap
+                key={'map-'+selected.id}
+                compact
+                incidents={[selected]}
+                showZones={false}
+                place={{
+                  center: selected.locator,
+                  zoom: selected.coordinates ? 9 : 8,
+                }}
+              />}
+              <p className="microcopy">
+                {selected.demo
+                  ? "Demonstration marker. Area locators are approximate."
+                  : selected.coordinates
+                    ? selected.kind === "new-inventory" ? "Reviewer-supplied location." : "Candidate coordinate from the curated inventory."
+                    : selected.locator ? "Source-reported location, unreviewed; the area marker does not establish a precise occurrence point." : "A displayable candidate point is unavailable."}
+              </p>
+              <dl className="details-list">
+                <div>
+                  <dt>Location precision</dt>
+                  <dd>{evidenceLabel(selected.coordinatePrecision||selected.precision)}{selected.uncertaintyMetres!=null&&` · uncertainty ${selected.uncertaintyMetres} m`}</dd>
+                </div>
+                <div>
+                  <dt>Candidate coordinates</dt>
+                  <dd>
+                    {selected.coordinates
+                      ? `${selected.coordinates[1].toFixed(5)}° N, ${selected.coordinates[0].toFixed(5)}° E`
+                      : "Not available"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Research model-use status</dt>
+                  <dd>{(selected.inventory?.modelUseStatus && evidenceLabel(selected.inventory.modelUseStatus)) ?? (selected.demo ? "Demonstration data" : "Excluded from model training")}</dd>
+                </div>
+                {selected.inventory && <>
+                  <div><dt>Source</dt><dd>{selected.inventory.source}</dd></div><div><dt>Source record</dt><dd>{selected.inventory.sourceRecordId}</dd></div>
+                  <div><dt>Curation status</dt><dd>{evidenceLabel(selected.inventory.curationStatus)}</dd></div>
+                  <div><dt>Coordinate status</dt><dd>{evidenceLabel(selected.inventory.coordinateStatus)}</dd></div>
+                  <div><dt>Verified unique event</dt><dd>{selected.inventory.verifiedUniqueEvent ? "Yes" : "No"}</dd></div>
+                </>}
+              </dl>
+              </details>
+              {selected.reviewNotes && <section className="incident-detail-section"><h3>Review notes</h3><p>{selected.reviewNotes}</p></section>}
+              <IncidentEnvironment key={'environment-'+selected.id} record={selected}/>
               {(reviewing||selected.kind==='new-inventory') && <IncidentReview key={'review-'+selected.id} record={selected} onApproved={() => {
                 refresh();
                 showSection(false, selected.id);

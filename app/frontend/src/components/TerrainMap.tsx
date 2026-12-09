@@ -314,7 +314,7 @@ export default function TerrainMap({
           }else{
             const [west,east]=part==="west"?[99,105]:[109,120];
             m.addSource(id,{type:"image",url,coordinates:layer.coordinates??[[west,8],[east,8],[east,0],[west,0]]});
-            m.addLayer({id,type:"raster",source:id,paint:{"raster-opacity":0,"raster-resampling":/^(cover|rainfall|runoff|moisture)/.test(field)?"nearest":"linear"}},"clusters");
+            m.addLayer({id,type:"raster",source:id,paint:{"raster-opacity":0,"raster-resampling":/^(rainfall|runoff|moisture)/.test(field)?"nearest":"linear"}},"clusters");
           }
           displayed.current.set(id,url);
         }

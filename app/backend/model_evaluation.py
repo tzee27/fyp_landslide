@@ -38,17 +38,31 @@ def read_model_evaluation():
         return None
 
 
-def read_model_comparison():
+def _read_comparison_csv(path, branches):
     try:
         rows=[]
-        for row in csv.DictReader((SUMMARY.parent/'02_final_algorithm_comparison.csv').read_text().splitlines()):
+        with path.open(encoding='utf-8-sig', newline='') as source:
+            entries = list(csv.DictReader(source, strict=True))
+        for row in entries:
             rows.append({'branch':row['branch'],'algorithm':row['algorithm'],'folds':int(row['folds']),
                 **{name:float(row[column]) for name,column in METRICS.items()},
                 'rocAucSd':float(row['roc_auc_sd']),'accuracy':float(row['accuracy_mean']),
                 'balancedAccuracy':float(row['balanced_accuracy_mean'])})
-        if len(rows)!=10:raise ValueError('Incomplete comparison')
+        algorithms = {'LogisticRegression', 'RandomForest', 'XGBoost', 'LinearSVM', 'LightGBM'}
+        expected = {(branch, algorithm) for branch in branches for algorithm in algorithms}
+        if len(rows) != len(expected) or {(row['branch'], row['algorithm']) for row in rows} != expected:
+            raise ValueError('Incomplete comparison')
         return rows
-    except (OSError,ValueError,KeyError):return None
+    except (OSError, UnicodeError, csv.Error, ValueError, KeyError):
+        return None
+
+
+def read_model_comparison():
+    return _read_comparison_csv(SUMMARY.parent / '02_final_algorithm_comparison.csv', BRANCHES)
+
+
+def read_paired_static_comparison():
+    return _read_comparison_csv(SUMMARY.parent / 'paired_static18_summary.csv', ('static18',))
 
 
 def academic_status():

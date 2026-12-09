@@ -1,4 +1,4 @@
-﻿"""Publish immutable, validated environmental snapshots; restore them for dashboard reads."""
+"""Publish immutable, validated environmental snapshots; restore them for dashboard reads."""
 import gzip
 import hashlib
 import json
@@ -7,8 +7,7 @@ import re
 import sys
 import uuid
 import time
-import shutil
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
@@ -16,7 +15,7 @@ import requests
 import environmental_analytics as env
 
 FRONT=env.REFERENCE_DIR.parents[2]/"app/frontend/public/data"
-ALLOWED=re.compile(r"(observations\.json|source-availability\.json|dynamic-world/(?:[0-9]{4}\.json|source-[0-9]{4}\.json|[0-9]{4}-[0-9]{8}\.tif)|maps/(?:environmental-map-dates\.json|(?:rainfall|moisture|runoff)-\d{4}-\d{2}-\d{2}-(?:east|west)\.png))")
+ALLOWED=re.compile(r"(observations\.json|source-availability\.json|maps/(?:environmental-map-dates\.json|(?:rainfall|moisture|runoff)-\d{4}-\d{2}-\d{2}-(?:east|west)\.png))")
 BASE=os.getenv("CLOUD_REFRESH_URL","").rstrip("/")
 SYNC_STATUS=None
 
@@ -39,40 +38,9 @@ def request(method,path,**kwargs):
             time.sleep(2 ** attempt)
 
 
-def refresh_optional_cover(project, year, refresh):
-    """Rollback this optional component on failure, retaining actual source dates."""
-    folder = env.OUTPUT.parent / 'dynamic-world'
-    with TemporaryDirectory(prefix='cover-refresh-') as temp:
-        backup = Path(temp)/'previous'
-        if folder.exists():
-            shutil.copytree(folder, backup)
-        try:
-            for ref in range(2023, year+1):
-                path=folder/f'{ref}.json'
-                if ref==year or not path.exists() or json.loads(path.read_text())['ytd']:
-                    refresh(project,ref)
-            return {'state':'completed','attemptedAt':datetime.now(UTC).isoformat()}
-        except Exception as error:
-            # Only generated component files are rolled back; other observations survive.
-            if folder.exists():
-                for file in folder.iterdir():
-                    if file.is_file(): file.unlink()
-            if backup.exists():
-                shutil.copytree(backup,folder,dirs_exist_ok=True)
-            return {'state':'stale' if backup.exists() else 'failed',
-                    'attemptedAt':datetime.now(UTC).isoformat(),
-                    'error':type(error).__name__+': '+str(error)[:180]}
-
 def artifact_keys():
-    folder=env.OUTPUT.parent
     yield "observations.json"
     yield "source-availability.json"
-    for file in sorted((folder/"dynamic-world").glob("*.json")):
-        key="dynamic-world/"+file.name
-        if ALLOWED.fullmatch(key):
-            yield key
-            if file.stem.isdigit():
-                yield "dynamic-world/"+json.loads(file.read_text())["raster"]
     yield "maps/environmental-map-dates.json"
     for factor,days in json.loads((FRONT/"environmental-map-dates.json").read_text()).items():
         for day in days:
@@ -125,7 +93,8 @@ def restore(release,merge=False):
     # Publish maps before their manifests and the observation cache last.
     keys=sorted(release["manifest"],key=lambda k:(k=="observations.json",k.endswith(".json")))
     for key in keys:
-        if key.startswith('maps/'):continue
+        # Older releases may still list retired Dynamic World artifacts.
+        if key.startswith(('maps/', 'dynamic-world/')):continue
         path=local_path(key)
         digest=release["manifest"][key]
         if path.exists() and hashlib.sha256(pack(path)).hexdigest()==digest:continue
@@ -143,7 +112,6 @@ def restore(release,merge=False):
 
 def publish(seed=False):
     import environmental_ranges as ranges
-    from dynamic_cover import refresh
     from export_daily_map import refresh_display_factor
     slot=os.environ["CLOUD_SLOT"]
     headers={"Authorization":"Bearer "+os.environ["PUBLISH_TOKEN"],"X-Run":str(uuid.uuid4()),"X-Slot":slot}
@@ -158,8 +126,6 @@ def publish(seed=False):
         if not seed:
             project=os.environ["EARTH_ENGINE_PROJECT"]
             env.refresh_latest(project,list(env.SOURCES))
-            year=datetime.now(UTC).year
-            components['dynamicWorld'] = refresh_optional_cover(project,year,refresh)
         catalog=ranges.catalog()
         for factor in ("rainfall","moisture","runoff"):
             day=catalog["sources"][factor]["latest"].get("Whole Malaysia")

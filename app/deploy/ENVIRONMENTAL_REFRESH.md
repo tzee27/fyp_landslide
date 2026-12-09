@@ -27,6 +27,6 @@ The 28 November 2026 catalogue check found two relevant alternatives with Malays
 
 [SMAP L4 product](https://developers.google.com/earth-engine/datasets/catalog/NASA_SMAP_SPL4SMGP_008) · [GLDAS Noah product](https://developers.google.com/earth-engine/datasets/catalog/NASA_GLDAS_V021_NOAH_G025_T3H)
 
-## Dynamic World overview cache
+## Historical land-cover exports
 
-FastAPI runs a separate six-hour Dynamic World source check, with a 15-minute retry after failure. Store the dynamic-world directory alongside observations.json on persistent storage. The JSON manifest records the exact acquisitions, reporting period, class shares and mapped coverage. Each GeoTIFF uses Dynamic World codes 0–8 and nodata 255. The source/region/year views use only published manifests. Completed years are retained; the current year is checked for changed acquisitions. The export uses one acquisition per tile per month, the product cloud mask, top-class probability of at least 0.60, and a mode across three or more valid months. Equal-frequency ties resolve to the lowest class code. Areas use a 1 km Web Mercator overview grid with latitude correction. These sampled compositions may have substantial selection bias in cloudy regions. They are separate from the GLC_FCS30D classification.
+The dashboard has retired its Dynamic World charts, map overlays and scheduled exports. Saved products are retained for research reproducibility.

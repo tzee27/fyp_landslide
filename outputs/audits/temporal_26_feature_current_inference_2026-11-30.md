@@ -193,6 +193,33 @@ Remaining external/manual dependencies: verify distinct occurrence dates/coordin
 
 Scoped final cleanup: reverified all 40 protected SHA-256 baselines immediately before removing only .probe_sources.py, .update_app_notebook.py, .application_integrity.json and .notebook06_reference.png. Their resolved paths were checked inside the workspace and rejected if reparse points. Four disposable files removed, recovering 76,918 bytes. The inspected figure remains embedded in Notebook 06; source checkpoints, incident evidence, scientific artifacts and application state are preserved.
 
+## Paired five-model development comparison with 18 shared predictors
+
+Notebook 04 contains the shared preprocessing and five classifier definitions in Section 4, the paired baseline fit and saved-fold verification in Section 5.6, and the comparison table in Section 6. The existing CSVs remain the dashboard's saved evidence. Notebook execution reads and verifies them by default.
+
+The 18-predictor baseline excluded categorical land cover. Both variants used the same 1,287 corrected temporal development observations (429 landslides and 858 matched controls), including the same values for all 18 shared predictors. The full 26-predictor variant also included five antecedent rainfall windows, seven-day soil moisture, and seven- and thirty-day runoff.
+
+The three geographic folds were restored with the existing 5 km embargo. The corrected input table hash and training and validation sample hashes matched the saved temporal evidence for each algorithm and fold. Each algorithm used the same preprocessing steps, fold-specific hyperparameters and classification threshold as its corrected temporal counterpart. Fifteen baseline estimators were fitted. The 26-predictor metrics were read from the saved results. Fold-level and summary outputs are in `paired_static18_folds.csv` and `paired_static18_summary.csv`. This comparison used the development partition exclusively.
+
+| Algorithm | ROC-AUC 18 | ROC-AUC 26 | Average precision 18 | Average precision 26 |
+| --- | ---: | ---: | ---: | ---: |
+| Logistic Regression | 0.794701 | 0.790104 | 0.638028 | 0.627146 |
+| Random Forest | 0.698730 | 0.695201 | 0.563338 | 0.541146 |
+| XGBoost | 0.726857 | 0.716416 | 0.581755 | 0.577352 |
+| Linear SVM | 0.809779 | 0.796094 | 0.670167 | 0.632624 |
+| LightGBM | 0.732709 | 0.734290 | 0.603540 | 0.608154 |
+
+Linear SVM fold details follow.
+
+| Fold | Training | Validation | ROC-AUC 18 | ROC-AUC 26 | Average precision 18 | Average precision 26 | F1 18 | F1 26 | Balanced accuracy 18 | Balanced accuracy 26 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 651 | 429 | 0.799330 | 0.786664 | 0.630343 | 0.596864 | 0.674419 | 0.634667 | 0.756993 | 0.718531 |
+| 2 | 771 | 429 | 0.883271 | 0.874688 | 0.810594 | 0.764081 | 0.744479 | 0.732203 | 0.814685 | 0.800699 |
+| 3 | 486 | 429 | 0.746736 | 0.726930 | 0.569564 | 0.536927 | 0.529851 | 0.574780 | 0.653846 | 0.667832 |
+| Mean | — | — | 0.809779 | 0.796094 | 0.670167 | 0.632624 | 0.649583 | 0.647217 | 0.741841 | 0.729021 |
+
+Adding the eight temporal predictors reduced ROC-AUC and average precision in all three development folds. F1 and balanced accuracy improved in fold 3. These paired development results describe this cohort and configuration. An independent comparison of the 18- and 26-predictor variants was outside this experiment. The original 19-predictor static branch, frozen temporal artifact, independent evaluation and published assessments were preserved.
+
 ## Authorised independent held-out evaluation - 2 December 2026 MYT
 
 Executed the prepared protocol `frozen-26-svm-one-time-academic-holdout-v1` once following explicit user authorisation. Completion: 2026-12-01T20:56:29.539872+00:00 (04:56:29 MYT, 2 December). Original membership: 642 observations (214 landslides, 428 backgrounds), identity SHA-256 bd297c3ad8a00ff06c288fca2f9fc786df9a9a92550ad0c000233e97d0baa76a. No new split, fitting, tuning, threshold adjustment, promotion or map generation.

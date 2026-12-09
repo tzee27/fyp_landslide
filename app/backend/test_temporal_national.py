@@ -45,18 +45,20 @@ class TemporalTests(unittest.TestCase):
                 check()
             verified_research_tile.cache_clear()
 
-    def test_optional_cover_failure_restores_previous_dates(self):
+    def test_restore_skips_retired_cover_in_older_publications(self):
+        import gzip
+        import hashlib
         import cloud_publication as cloud
-        with TemporaryDirectory() as tmp, patch.object(cloud.env,'OUTPUT',Path(tmp)/'observations.json'):
-            folder=Path(tmp)/'dynamic-world'; folder.mkdir()
-            original=b'{"ytd":true,"date":"2026-11-21"}'
-            (folder/'2026.json').write_bytes(original)
-            def failing(project,year):
-                (folder/'2026.json').write_text('{"partial":true}')
-                raise PermissionError('fixture permission failure')
-            result=cloud.refresh_optional_cover('fixture',2026,failing)
-            self.assertEqual(result['state'],'stale')
-            self.assertEqual((folder/'2026.json').read_bytes(),original)
+        observations = b'{"rows":[],"regions":[]}'
+        encoded = gzip.compress(observations)
+        digest = hashlib.sha256(encoded).hexdigest()
+        with TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'observations.json'
+            with patch.object(cloud.env, 'OUTPUT', target), patch.object(cloud, 'request') as request:
+                request.return_value.content = encoded
+                cloud.restore({'manifest': {'dynamic-world/2026.json': 'retired', 'observations.json': digest}})
+                request.assert_called_once_with('GET', '/api/blob/'+digest)
+                self.assertEqual(target.read_bytes(), observations)
 
     def test_same_year_reuses_annual_values(self):
         import pandas as pd

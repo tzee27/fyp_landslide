@@ -19,25 +19,26 @@ import { CloudRefresh } from "../components/CloudRefresh";
 
 import { environmentLayers } from "../services/environmentLayers";
 
-import {imageUrl,names,palettes,useCoverCatalog,usePreview} from "../services/coverCatalog";
 import {useMapDates, type MapDates} from "../hooks/useMapDates";
 import {measurements, measurementGroups, measurementLabel, measurementValue} from "../services/measurementLabels";
-import coverClasses from "../services/landCoverClasses.json";
 
 import {nearbyEnvironment} from "../services/nearbyEnvironment";
+
+const dynamicNames:Record<string,string>={rainfall:"Rainfall",moisture:"Surface soil moisture",runoff:"Surface runoff"};
 
 function Measurements({values}:{values:Record<string,unknown>}){
   return <div className="measurement-groups">{measurementGroups.map(group=>{
     const entries=Object.entries(values).filter(([name])=>measurements[name]?.group===group);
     return entries.length>0 && <section key={group}><h3>{group}</h3><dl className="details-list">{entries.map(([name,value])=>
-      <div key={name}><dt>{measurementLabel(name)}</dt><dd>{name==='landcover_pre_event_class' ? coverClasses.find(c=>c.code===Number(value))?.name ?? measurementValue(value) : measurementValue(value)}</dd></div>
+      <div key={name}><dt>{measurementLabel(name)}</dt><dd>{measurementValue(value)}</dd></div>
     )}</dl></section>;
   })}</div>;
 }export default function Explorer() {
   const { data } = useData();
 
   const params=new URLSearchParams(location.search);
-  const [enabled,setEnabled]=useState<string[]>(params.get("factor")?[params.get("factor")!]:[]);
+  const requestedFactor=params.get("factor");
+  const [enabled,setEnabled]=useState<string[]>(requestedFactor&&(Object.hasOwn(dynamicNames,requestedFactor)||environmentLayers.some(layer=>layer.key===requestedFactor))?[requestedFactor]:[]);
   const referenceField=enabled.at(-1);
   const [dates,setDates]=useState<Record<string,string>>({[params.get("factor")??""]:params.get("date")??""});
   const mapDates=useMapDates();
@@ -45,10 +46,6 @@ function Measurements({values}:{values:Record<string,unknown>}){
   const dateFor=(key:string)=>dates[key]||Object.keys(mapDates[key]??{}).sort().at(-1)||"";
   const dynamic=referenceField?mapDates[referenceField]:undefined;
   const mapMeta=referenceField?Object.values(renderedMaps[referenceField]??{})[0]:undefined;
-  const {years,errors:coverErrors}=useCoverCatalog();
-  const product=years.dynamic.length?"dynamic":"glc";
-  const latest=years[product].at(-1);
-  const cover=usePreview(product,enabled.includes("cover")?latest:undefined,"Whole Malaysia");
   const [national, setNational] = useState(!isDemo);
   const [viewport, setViewport] = useState<MapViewport | null>(null);
   const [nationalCell, setNationalCell] = useState<StaticAssessment["features"][number] | null>(null);
@@ -62,7 +59,6 @@ function Measurements({values}:{values:Record<string,unknown>}){
     [search, setSearch] = useState("");
   const [opacities,setOpacities]=useState<Record<string,number>>({});
   const slider=(key:string,label:string)=><label className="range-label">Opacity <span>{Math.round((opacities[key]??(key==="inventory"?1:.85))*100)}%</span><input aria-label={label+" opacity"} type="range" min="0" max="1" step=".05" value={opacities[key]??(key==="inventory"?1:.85)} onChange={e=>setOpacities({...opacities,[key]:Number(e.target.value)})}/></label>;
-  const dynamicNames:Record<string,string>={rainfall:"Rainfall",moisture:"Surface soil moisture",runoff:"Surface runoff"};
   const available=isDemo?[]:[...environmentLayers,...Object.keys(mapDates).map(key=>{
     const shown=Object.entries(renderedMaps[key]??{})[0];
     const meta=shown?.[1];
@@ -199,7 +195,6 @@ function Measurements({values}:{values:Record<string,unknown>}){
             environmentalLayers={enabled.flatMap<EnvironmentalLayer>(key=>{
               if(!available.some(l=>l.key===key))return [];
               const opacity=opacities[key]??.85;
-              if(key==="cover")return cover?.meta&&latest?[{field:key,opacity,image:imageUrl(product,latest,"Whole Malaysia"),coordinates:cover.meta.coordinates}]:[];
               if(mapDates[key]&&!mapDates[key][dateFor(key)])return [];
               return [{field:mapDates[key]?key+"-"+dateFor(key):key,opacity,version:mapDates[key]?.[dateFor(key)]?.version}];
             })}
@@ -309,8 +304,8 @@ function Measurements({values}:{values:Record<string,unknown>}){
             </aside>
           )}
           {chosen && <details key={chosen.key} open className="environment-legend"><summary>{chosen.group} · {chosen.name}</summary>
-            {dynamic && !mapMeta?<p>No spatial export for this UTC day.</p>:<>{chosen.key==="cover"?<details><summary>Class colours</summary>{palettes[product].map(c=><div key={c.code} className="cover-class"><i style={{background:c.color}}/>{c.code} · {c.name}</div>)}</details>:<><div className="layer-gradient" style={{background:"linear-gradient(to right,"+chosen.colors+")"}}/>
-            <strong>{chosen.range} {chosen.unit}</strong></>}{chosen.key==="cover"?<><p>Latest available land cover provides context for the surrounding terrain. <Link to="/analytics?factor=cover">Compare years in Environmental Analytics.</Link></p><small>{latest?names[product]+" · "+latest.year+(latest.ytd?" year to date through "+latest.through:" annual reference"):"Checking processed maps…"}</small>{(cover?.error||coverErrors.dynamic)&&<p>{cover?.error||coverErrors.dynamic}</p>}</>:<><p>{chosen.description}</p><small>{chosen.source}</small></>}</>}
+            {dynamic && !mapMeta?<p>No spatial export for this UTC day.</p>:<><div className="layer-gradient" style={{background:"linear-gradient(to right,"+chosen.colors+")"}}/>
+            <strong>{chosen.range} {chosen.unit}</strong><p>{chosen.description}</p><small>{chosen.source}</small></>}
           </details>}
         </div>
         <div className="map-legend">

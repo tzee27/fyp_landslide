@@ -1,9 +1,11 @@
 """Collect public landslide news and export reviewable evidence. Run as a separate job."""
 
 import argparse
+import asyncio
 import csv
 import hashlib
 import json
+import logging
 import os
 import re
 import tempfile
@@ -17,7 +19,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 from urllib.error import HTTPError
 
-from incident_updates import COLLECTION, article_identity, clean_article_url
+from incident_updates import COLLECTION, article_identity, clean_article_url, collection_snapshot
 
 SOURCES = {
     "Bernama": ("bernama.com", "https://www.bernama.com/en/general/"),
@@ -49,6 +51,7 @@ LAST_FETCH = {}
 SOURCE_HEALTH = {}
 REQUEST_TIMEOUT = 5
 PUBLISHER_COOLDOWN = 900
+COLLECTION_INTERVAL = timedelta(hours=6)
 
 
 class PublisherDeferred(ValueError):
@@ -614,6 +617,7 @@ def _collect(start,end,directory,seeds,backfill,batch_size,discovery_limit,retry
     jobs = [("Bernama search (English)", search_bernama, ("landslide",)),
             ("Bernama search (Malay)", search_bernama, ("tanah runtuh",))]
     jobs.extend((source, discover, (source, homepage)) for source, (_, homepage) in SOURCES.items())
+    jobs.append(('RTM incident desk', discover, ('RTM', 'https://berita.rtm.gov.my/kes/')))
     jobs.append(("GDELT", gdelt, (start, end)))
     if backfill:
         jobs=[]
@@ -653,7 +657,7 @@ def _collect(start,end,directory,seeds,backfill,batch_size,discovery_limit,retry
             checkpoint()
     queue.update({key:url for key,url in urls.items() if key not in processed and key not in articles})
     # Filter BEFORE applying batch limits; rejected unchanged articles are cached too.
-    pending_urls=[(key,url) for key,url in queue.items() if key not in articles and key not in processed]
+    pending_urls=[(key,url) for key,url in {**explicit, **urls, **queue}.items() if key not in articles and key not in processed]
     for key, url in pending_urls[:batch_size]:
         source = source_for(url)
         try:
@@ -727,6 +731,32 @@ def _collect(start,end,directory,seeds,backfill,batch_size,discovery_limit,retry
     for row in audits:
         if row["status"].startswith("discovery"):
             print(row["source"], row["status"], row.get("count", ""), row.get("error", ""))
+
+
+def refresh_recent_if_due():
+    now = datetime.now(MYT)
+    snapshot = collection_snapshot()
+    attempt = snapshot.get('updated_at')
+    attempted_at = datetime.fromisoformat(attempt) if attempt else None
+    if attempted_at and now - attempted_at < COLLECTION_INTERVAL:
+        return
+    today = now.date()
+    start = today - timedelta(days=7)
+    if attempted_at:
+        start = max(today - timedelta(days=14), min(start, attempted_at.astimezone(MYT).date()))
+    collect(start, today, COLLECTION.parent, batch_size=25)
+
+
+async def schedule_recent_collection():
+    logger = logging.getLogger(__name__)
+    while True:
+        try:
+            await asyncio.to_thread(refresh_recent_if_due)
+        except FileExistsError:
+            logger.info('Incident collection already active; retrying on the next check.')
+        except (OSError, ValueError):
+            logger.exception('Recent incident collection did not complete.')
+        await asyncio.sleep(300)
 
 
 if __name__ == "__main__":

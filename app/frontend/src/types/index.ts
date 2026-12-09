@@ -104,6 +104,7 @@ export interface DashboardPayload {
     f1: number;
   }[] | null;
   modelComparison?: {branch:string;algorithm:string;folds:number;rocAuc:number;rocAucSd:number;prAuc:number;accuracy:number;precision:number;recall:number;f1:number;balancedAccuracy:number}[] | null;
+  pairedStaticComparison?: DashboardPayload["modelComparison"];
   academicEvaluation?: {status:string;total?:number;complete?:number;incomplete?:number;severe_ood?:number;supported?:number;coverage?:number;completed_at?:string;full_scorable?:AcademicMetrics;supported_subset?:AcademicMetrics};
 }
 export interface PilotCell {

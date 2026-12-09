@@ -145,7 +145,63 @@
         "state": "no-change",
         "date": "2026-12-03",
         "version": "55c24c1d8baff563216e234ba8cc1c6f69018ad9c1fdc0ebc97cee954dda311c",
-        "attemptedAt": "2026-12-05T18:03:19.459237+00:00"
+        "attemptedAt": "2026-12-06T00:03:36.248903+00:00"
+      }
+    },
+    "2026-12-04": {
+      "source": "NASA/GPM_L3/IMERG_V07",
+      "status": [
+        "provisional"
+      ],
+      "unit": "mm",
+      "maximum": 100,
+      "colors": [
+        "#dcebef",
+        "#255793"
+      ],
+      "sourceFingerprint": "2b3ee5563533dd90b81d69a613d84568f1f438dcae8f463a8cf752155da2cf40",
+      "imageSha256": {
+        "west": "06a331b5ccb145535fa1539c37713a3b54e8662c1f998fc3807e203a8907acc4",
+        "east": "7157386f193e4c6fc422a90aedfddadb029fc430c746590010d7ca8f8ba43e9a"
+      },
+      "version": "33f1b846b860945cffbb6b3dbee09b7a2761fc7303bdbb25c0e7ddb76269fbf1",
+      "observationDate": "2026-12-04",
+      "windowStart": "2026-12-04T00:00:00Z",
+      "windowEndExclusive": "2026-12-05T00:00:00Z",
+      "generatedAt": "2026-12-06T06:02:57.467697+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-04",
+        "version": "33f1b846b860945cffbb6b3dbee09b7a2761fc7303bdbb25c0e7ddb76269fbf1",
+        "attemptedAt": "2026-12-07T18:05:53.669425+00:00"
+      }
+    },
+    "2026-12-06": {
+      "source": "NASA/GPM_L3/IMERG_V07",
+      "status": [
+        "provisional"
+      ],
+      "unit": "mm",
+      "maximum": 100,
+      "colors": [
+        "#dcebef",
+        "#255793"
+      ],
+      "sourceFingerprint": "1d36b214f0df2ab2bdd6e4c9db8b4ba0274916c03736aa0a607a8f0248bea3b4",
+      "imageSha256": {
+        "west": "f258caa9b39e1983dab1e08bf3d044d7892174cc4fe307e884742196e7b19163",
+        "east": "3da04bd0f4d1a8e204f055218af3f8018bd9fba79b647cf40d984ff593a379d9"
+      },
+      "version": "86cea77dc970a28530074539474b4ce492ffdd13261fbb6571f17162f427237c",
+      "observationDate": "2026-12-06",
+      "windowStart": "2026-12-06T00:00:00Z",
+      "windowEndExclusive": "2026-12-07T00:00:00Z",
+      "generatedAt": "2026-12-09T00:04:11.768359+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-06",
+        "version": "86cea77dc970a28530074539474b4ce492ffdd13261fbb6571f17162f427237c",
+        "attemptedAt": "2026-12-09T18:04:03.791328+00:00"
       }
     }
   },
@@ -307,7 +363,85 @@
         "state": "no-change",
         "date": "2026-11-27",
         "version": "d95088580e374873a91f81cfc9c9397a23e57c4ad8509d8de6f39192db4b9610",
-        "attemptedAt": "2026-12-05T18:03:19.899137+00:00"
+        "attemptedAt": "2026-12-06T06:02:57.964811+00:00"
+      }
+    },
+    "2026-11-28": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "m\u00b3/m\u00b3",
+      "maximum": 1,
+      "colors": [
+        "#efdbc1",
+        "#34736a"
+      ],
+      "sourceFingerprint": "0255d6a7e26e21ba8b6b7ea12a29ea99faff1afa382a4cd0ebdc69f444b81a5a",
+      "imageSha256": {
+        "west": "2d7876b350ad7b9bc6b55462f2a53d085704fcf2b7849c1d07886ca7de3513d6",
+        "east": "5d26abc1af7868ab06c1a0b8368117a8d690e234925c43ad2b6748c1f54221b9"
+      },
+      "version": "88586ccdecc72f9a813f42ad8e62b81d940181b33434f7eaff1734fb63448f53",
+      "observationDate": "2026-11-28",
+      "windowStart": "2026-11-28T00:00:00Z",
+      "windowEndExclusive": "2026-11-29T00:00:00Z",
+      "generatedAt": "2026-12-06T12:03:23.804214+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-11-28",
+        "version": "88586ccdecc72f9a813f42ad8e62b81d940181b33434f7eaff1734fb63448f53",
+        "attemptedAt": "2026-12-07T06:02:57.589645+00:00"
+      }
+    },
+    "2026-11-30": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "m\u00b3/m\u00b3",
+      "maximum": 1,
+      "colors": [
+        "#efdbc1",
+        "#34736a"
+      ],
+      "sourceFingerprint": "cb974d581917ae7c0d5d92b55817b3cbad3539c9051689ce21d4773f6f436cc1",
+      "imageSha256": {
+        "west": "26c97eb88986beed2264af6b74ae662916067ae26a5869894353159bd7ebd328",
+        "east": "e2c7bb1fba7864b812939afd850e68b2a6d1ecbe4ac7287bffdc515d1e2b1291"
+      },
+      "version": "a8d72061648a458c0885274688c35a05436cdab2e0a633adc3e2f4f135205dd5",
+      "observationDate": "2026-11-30",
+      "windowStart": "2026-11-30T00:00:00Z",
+      "windowEndExclusive": "2026-12-01T00:00:00Z",
+      "generatedAt": "2026-12-07T12:04:07.520498+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-11-30",
+        "version": "a8d72061648a458c0885274688c35a05436cdab2e0a633adc3e2f4f135205dd5",
+        "attemptedAt": "2026-12-09T06:03:06.945068+00:00"
+      }
+    },
+    "2026-12-01": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "m\u00b3/m\u00b3",
+      "maximum": 1,
+      "colors": [
+        "#efdbc1",
+        "#34736a"
+      ],
+      "sourceFingerprint": "14035dad75489f518c7e4122b17135c9e0742d284cba1300d0811332adabec04",
+      "imageSha256": {
+        "west": "d1d47c2823815698e3bdde5bee911955488b39bda02b5d8be216485304abf7e4",
+        "east": "973247f15aea26a09e7a775b52e806cf75f8065b03fc5315f2424a1ef7cc92a8"
+      },
+      "version": "56353d5afa15519d56bbac268f4a787d61648f68b79869b372eee3b44bfdfb66",
+      "observationDate": "2026-12-01",
+      "windowStart": "2026-12-01T00:00:00Z",
+      "windowEndExclusive": "2026-12-02T00:00:00Z",
+      "generatedAt": "2026-12-09T12:03:10.862109+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-01",
+        "version": "56353d5afa15519d56bbac268f4a787d61648f68b79869b372eee3b44bfdfb66",
+        "attemptedAt": "2026-12-09T18:04:04.473448+00:00"
       }
     }
   },
@@ -469,7 +603,85 @@
         "state": "no-change",
         "date": "2026-11-27",
         "version": "6217ea4f1772a9ad193e4bf68b4c2bb8743b7417d0938d4ea19872322ccc11f2",
-        "attemptedAt": "2026-12-05T18:03:20.331814+00:00"
+        "attemptedAt": "2026-12-06T06:02:58.442521+00:00"
+      }
+    },
+    "2026-11-28": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "mm",
+      "maximum": 50,
+      "colors": [
+        "#dcebf5",
+        "#325c89"
+      ],
+      "sourceFingerprint": "14aaf7d22d9287161ed7ebdb51342bd0fec5ae590551741e63597cffe443ee4d",
+      "imageSha256": {
+        "west": "3641275c136d811472f7fa6eeb9a0c5aa8cf300f389e66b2bbbf347908d75e41",
+        "east": "47c4fe03d41127bd4eab71fd47f910ea0d7f8410f0bfdfb1214682d31fb67c62"
+      },
+      "version": "d27bafff5b73517353cce42db1ccc5891e3cede295559b20ab9748710225de17",
+      "observationDate": "2026-11-28",
+      "windowStart": "2026-11-28T00:00:00Z",
+      "windowEndExclusive": "2026-11-29T00:00:00Z",
+      "generatedAt": "2026-12-06T12:03:24.921848+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-11-28",
+        "version": "d27bafff5b73517353cce42db1ccc5891e3cede295559b20ab9748710225de17",
+        "attemptedAt": "2026-12-07T06:02:58.188586+00:00"
+      }
+    },
+    "2026-11-30": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "mm",
+      "maximum": 50,
+      "colors": [
+        "#dcebf5",
+        "#325c89"
+      ],
+      "sourceFingerprint": "4771628f536c53c20294181bde646aaedf619557fa430deff073cfb584f43656",
+      "imageSha256": {
+        "west": "9c8a1b789d4c68d0084dc7183b21e8b72479f66609a26e11314fcf47af739643",
+        "east": "532f6b840023ed219f0b6c3aa99c38eba13e7e16a8a853a64927408e31b21177"
+      },
+      "version": "0c3e2042aad5cf6025324bd1ee86d487d2a831dadd787c202c1591e67f839cd3",
+      "observationDate": "2026-11-30",
+      "windowStart": "2026-11-30T00:00:00Z",
+      "windowEndExclusive": "2026-12-01T00:00:00Z",
+      "generatedAt": "2026-12-07T12:04:08.969404+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-11-30",
+        "version": "0c3e2042aad5cf6025324bd1ee86d487d2a831dadd787c202c1591e67f839cd3",
+        "attemptedAt": "2026-12-09T06:03:07.495681+00:00"
+      }
+    },
+    "2026-12-01": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "mm",
+      "maximum": 50,
+      "colors": [
+        "#dcebf5",
+        "#325c89"
+      ],
+      "sourceFingerprint": "f1e247e8f61758dd5d55891cdcd88962852d4ed8c30c8236ff876698f76b645b",
+      "imageSha256": {
+        "west": "6258287a9bff45f3d406d5ddc1247c44aa8143b85becb76c62c5cb7806f6f95e",
+        "east": "a69bfff14e0fbf663b98fe1e0958b3dab13e14ffba4df080facec5a05fb2c821"
+      },
+      "version": "d5ac45baab13d3e2c58dacc38f301af135deebaa9a3b3d5f50bc07fb805d2065",
+      "observationDate": "2026-12-01",
+      "windowStart": "2026-12-01T00:00:00Z",
+      "windowEndExclusive": "2026-12-02T00:00:00Z",
+      "generatedAt": "2026-12-09T12:03:12.546366+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-01",
+        "version": "d5ac45baab13d3e2c58dacc38f301af135deebaa9a3b3d5f50bc07fb805d2065",
+        "attemptedAt": "2026-12-09T18:04:05.234633+00:00"
       }
     }
   }

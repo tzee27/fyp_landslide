@@ -629,6 +629,19 @@ td.muted {
 .incident-detail > p {
   font-size: 1.0625rem;
 }
+.incident-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem 1.15rem;margin:1rem 0 0;padding:1rem;background:var(--raised);border:1px solid var(--line);border-radius:.45rem}
+.incident-facts dt {font-size:.8rem;color:var(--muted)}
+.incident-facts dd {margin:.2rem 0 0;font-weight:600;overflow-wrap:anywhere}
+.incident-detail-section {margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--line)}
+.incident-detail-section h3,.incident-review-checks h3 {font-size:1rem;margin:0 0 .45rem}
+.incident-detail-section>p {margin:.35rem 0}
+.incident-review-checks {margin-top:1rem;padding:.8rem 1rem;background:#f1eadc;border-inline-start:3px solid #ae835c}
+.incident-review-checks ul {margin:.2rem 0 0;padding-inline-start:1.2rem}
+.incident-detail-disclosure {margin:.5rem 0;border-bottom:1px solid var(--line);padding:.45rem 0}
+.incident-detail-disclosure summary {cursor:pointer;font-weight:600}
+.incident-detail-disclosure .incident-source-image {margin:.65rem 0}
+.incident-detail-disclosure .incident-source-image img {max-height:15rem}
+@media(max-width:520px){.incident-facts {grid-template-columns:minmax(0,1fr)}}
 .details-list > div {
   font-size: 0.9375rem;
 }
@@ -1441,10 +1454,12 @@ main {
 .incident-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:1rem}
 .incident-filters label,.incident-filters input,.incident-filters select {min-width:0;width:100%;max-width:100%}
 .incident-filters label {display:flex;flex-direction:column;gap:.4rem}
-.incident-filters .incident-search {grid-column:1/-1}
+.incident-filters .incident-search {grid-column:1/-1;display:grid;gap:.4rem}
 .incident-search-input {position:relative;display:block}
 .incident-search-input>svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-.incident-filters .incident-search-input input {padding-left:2.6rem}
+.incident-filters .incident-search-input input {padding-inline:2.6rem}
+.incident-search-clear {position:absolute;inset-inline-end:.3rem;top:50%;transform:translateY(-50%);width:2rem;height:2rem;display:grid;place-items:center;padding:0;border:0;border-radius:.25rem;background:transparent;color:var(--muted);cursor:pointer}
+.incident-search-clear:hover,.incident-search-clear:focus-visible {background:#e6ebdf;color:#36513e}
 .incident-filters input,.incident-filters select,.incident-filters>button {height:2.75rem;box-sizing:border-box;margin:0}
 .incident-filters>button {justify-self:end}
 .incidents-grid {grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr)}
@@ -1527,3 +1542,24 @@ main {
 .model-branch-pills button:hover {background:#dce4d4}
 .model-branch-pills button[aria-pressed="true"] {background:#36513e;color:#fffdf5;border-color:#36513e}
 .model-branch-pills button:focus-visible {outline:2px solid #446c46;outline-offset:3px}
+.methodology-page>.model-branch-pills {margin:1rem 0 1.3rem}
+.methodology-results {display:grid;gap:1.25rem}
+.methodology-card {min-width:0;padding:clamp(1rem,2.2vw,2rem);background:#fffdf8;border:1px solid var(--line);border-radius:15px}
+.methodology-heading,.methodology-card h2 {margin:0 0 .55rem;font-size:clamp(1.65rem,2.6vw,2.25rem)}
+.methodology-card .section-title {margin:0}
+.methodology-card p {margin:.35rem 0 .65rem}
+.methodology-card .button {margin-top:.45rem}
+.methodology-metrics table :is(th,td) {padding:.75rem .85rem}
+.methodology-metrics table :is(th,td):not(:first-child) {text-align:right;font-variant-numeric:tabular-nums}
+.methodology-metrics tbody th {text-transform:none;letter-spacing:normal;font-weight:600;background:transparent}
+.methodology-disclosure {margin:1rem 0}
+.methodology-disclosure summary {cursor:pointer}
+.methodology-disclosure table {white-space:normal}
+.methodology-curves,.methodology-workflow {gap:1.25rem;align-items:start}
+.methodology-curves {margin:1.2rem 0 0}
+.methodology-curves>section {min-width:0;padding:1rem .65rem .35rem;border:1px solid var(--line);border-radius:10px}
+.methodology-curves h3 {margin:0 .45rem .4rem;font-size:1rem}
+.methodology-curves>section>p {margin:0 .45rem .55rem;font-size:.875rem}
+.methodology-workflow {margin:0}
+.methodology-workflow .methodology-notes details {padding:.8rem 0}
+@media(max-width:620px){.methodology-page .model-branch-pills{border-radius:1.25rem}.methodology-curves,.methodology-workflow{grid-template-columns:minmax(0,1fr)}}

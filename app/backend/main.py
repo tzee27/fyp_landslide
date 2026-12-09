@@ -12,32 +12,39 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 from fastapi.responses import Response, JSONResponse
-from model_evaluation import read_model_evaluation, read_model_comparison, academic_status
+from model_evaluation import read_model_evaluation, read_model_comparison, read_paired_static_comparison, academic_status
 from incident_updates import read_updates, router as incident_updates_router, enrichment_schedule, collection_snapshot
 from national_api import router as national_api_router
 from related_news import refresh_periodically, router as related_news_router
-from environmental_ranges import router as range_router, schedule, cover_schedule
+from collect_landslides import schedule_recent_collection
+from environmental_ranges import router as range_router, schedule
 from environmental_analytics import router as environmental_router
 
 @asynccontextmanager
 async def lifespan(app):
     task = asyncio.create_task(refresh_periodically())
+    cloud_task = None
     if os.getenv("CLOUD_REFRESH_URL"):
         from cloud_publication import follow_publications
-        cover_task = asyncio.create_task(follow_publications())
-    else:
-        cover_task = asyncio.create_task(cover_schedule())
+        cloud_task = asyncio.create_task(follow_publications())
     environmental_task = asyncio.create_task(schedule())
     enrichment_task = asyncio.create_task(enrichment_schedule())
+    incident_task = (asyncio.create_task(schedule_recent_collection())
+                     if os.getenv('LANDSLIDE_LOCAL_INCIDENT_REFRESH') == '1' else None)
     try:
         yield
     finally:
+        if incident_task is not None:
+            incident_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await incident_task
         enrichment_task.cancel()
         with suppress(asyncio.CancelledError):
             await enrichment_task
-        cover_task.cancel()
-        with suppress(asyncio.CancelledError):
-            await cover_task
+        if cloud_task is not None:
+            cloud_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await cloud_task
         environmental_task.cancel()
         with suppress(asyncio.CancelledError):
             await environmental_task
@@ -281,6 +288,7 @@ def dashboard():
         "pilotFeatureCoverage": pilot_feature_coverage(pilot_cells),
         "modelEvaluation": read_model_evaluation(),
         "modelComparison": read_model_comparison(),
+        "pairedStaticComparison": read_paired_static_comparison(),
         "academicEvaluation": academic_status(),
         "sources": sources,
     }
