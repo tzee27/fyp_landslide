@@ -201,7 +201,91 @@
         "state": "no-change",
         "date": "2026-12-06",
         "version": "86cea77dc970a28530074539474b4ce492ffdd13261fbb6571f17162f427237c",
-        "attemptedAt": "2026-12-09T18:04:03.791328+00:00"
+        "attemptedAt": "2026-12-10T00:02:35.332556+00:00"
+      }
+    },
+    "2026-12-08": {
+      "source": "NASA/GPM_L3/IMERG_V07",
+      "status": [
+        "provisional"
+      ],
+      "unit": "mm",
+      "maximum": 100,
+      "colors": [
+        "#dcebef",
+        "#255793"
+      ],
+      "sourceFingerprint": "5a9803441f16a3b6657124813e3d0ffc4dda98a648408028975a75dec6d5a0de",
+      "imageSha256": {
+        "west": "e4afa04accd4e3c452697199e9de545c02a27a686af6770aab60a22fc89d990c",
+        "east": "91e3dbd5b1558e5c69a0bb9625d50c52e817fa1f4cffdf3486c384d90a9ce86a"
+      },
+      "version": "9e6028ad6a7ece3e4b66849255ecc82c4bb8d6c11ae14d1677dbc7287f0ddee3",
+      "observationDate": "2026-12-08",
+      "windowStart": "2026-12-08T00:00:00Z",
+      "windowEndExclusive": "2026-12-09T00:00:00Z",
+      "generatedAt": "2026-12-11T06:02:59.920246+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-08",
+        "version": "9e6028ad6a7ece3e4b66849255ecc82c4bb8d6c11ae14d1677dbc7287f0ddee3",
+        "attemptedAt": "2026-12-12T00:02:33.363476+00:00"
+      }
+    },
+    "2026-12-10": {
+      "source": "NASA/GPM_L3/IMERG_V07",
+      "status": [
+        "provisional"
+      ],
+      "unit": "mm",
+      "maximum": 100,
+      "colors": [
+        "#dcebef",
+        "#255793"
+      ],
+      "sourceFingerprint": "636ad38f4fcb2c3c48ab11d4ad0ddba0f5716ac93a61e48ce623da692710c089",
+      "imageSha256": {
+        "west": "5144111f649b75f5d83fb381e340a763b9e6270ca0ef558f28a070bdaa74bf2d",
+        "east": "3ca7c2dca746d57d47ba010f83685f2b3cca0d0b8d665110265a6fca2bc3f0f0"
+      },
+      "version": "b4cb92076cff2e1c7c9340a4c4bd6f716fa261b3a4489c69e5906097f4c77d7c",
+      "observationDate": "2026-12-10",
+      "windowStart": "2026-12-10T00:00:00Z",
+      "windowEndExclusive": "2026-12-11T00:00:00Z",
+      "generatedAt": "2026-12-13T00:02:55.430813+00:00",
+      "refresh": {
+        "state": "updated",
+        "date": "2026-12-10",
+        "version": "b4cb92076cff2e1c7c9340a4c4bd6f716fa261b3a4489c69e5906097f4c77d7c",
+        "attemptedAt": "2026-12-13T00:02:55.437046+00:00"
+      }
+    },
+    "2026-12-11": {
+      "source": "NASA/GPM_L3/IMERG_V07",
+      "status": [
+        "provisional"
+      ],
+      "unit": "mm",
+      "maximum": 100,
+      "colors": [
+        "#dcebef",
+        "#255793"
+      ],
+      "sourceFingerprint": "08acb848dd44a81e7f2a603e4f2459c946de5113da2d8ac4d02bc82abd139913",
+      "imageSha256": {
+        "west": "232f28f719ad6cd9a004e327f93a92b3c6abf05221af4f8a716f42abb4fc5db5",
+        "east": "6578171ed3e730a304c074f443c81d38fa005c8b4b838977d120d56b1caae2fa"
+      },
+      "version": "aaf0d390999ccdd427b96cd8d69f37eb1e0a9475a61e1b6ec07b9a873c613fb7",
+      "observationDate": "2026-12-11",
+      "windowStart": "2026-12-11T00:00:00Z",
+      "windowEndExclusive": "2026-12-12T00:00:00Z",
+      "generatedAt": "2026-12-13T06:02:43.753738+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-11",
+        "version": "aaf0d390999ccdd427b96cd8d69f37eb1e0a9475a61e1b6ec07b9a873c613fb7",
+        "attemptedAt": "2026-12-13T12:03:04.494084+00:00"
       }
     }
   },
@@ -441,7 +525,111 @@
         "state": "no-change",
         "date": "2026-12-01",
         "version": "56353d5afa15519d56bbac268f4a787d61648f68b79869b372eee3b44bfdfb66",
-        "attemptedAt": "2026-12-09T18:04:04.473448+00:00"
+        "attemptedAt": "2026-12-10T06:03:00.477288+00:00"
+      }
+    },
+    "2026-12-02": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "m\u00b3/m\u00b3",
+      "maximum": 1,
+      "colors": [
+        "#efdbc1",
+        "#34736a"
+      ],
+      "sourceFingerprint": "48b033d1ea92faa4fb8e0bdbd0ef4ecbf480d6575495d3ab34ae2e4f6ffd6edf",
+      "imageSha256": {
+        "west": "109c61fd7c3197a2e636328b88ca16e2e47d2ab7041511da4eea4d790768cf80",
+        "east": "fe2fe6e74f7e66374cca18006d12a1c429a6c16efb9a5871b13ce29a1c9f29f4"
+      },
+      "version": "93224eae2902a0c7af8502f7049f2a4a77f82b4d13dff1eefea76226c3ca98a8",
+      "observationDate": "2026-12-02",
+      "windowStart": "2026-12-02T00:00:00Z",
+      "windowEndExclusive": "2026-12-03T00:00:00Z",
+      "generatedAt": "2026-12-10T12:02:54.611391+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-02",
+        "version": "93224eae2902a0c7af8502f7049f2a4a77f82b4d13dff1eefea76226c3ca98a8",
+        "attemptedAt": "2026-12-11T06:03:00.490061+00:00"
+      }
+    },
+    "2026-12-03": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "m\u00b3/m\u00b3",
+      "maximum": 1,
+      "colors": [
+        "#efdbc1",
+        "#34736a"
+      ],
+      "sourceFingerprint": "4c9f519a641b0e79aee8f2a992cdaa99ff30aa83313bbe37da1dc73ec2260304",
+      "imageSha256": {
+        "west": "ec9a316cf41550cc1fc7a58136cd33c9f4de5ad538e2bbdbb500f9b7ba89caeb",
+        "east": "4389a2690d0042b7e6f575556c19d9f1704709442b54d238e55c529c2db0e50b"
+      },
+      "version": "11343a5476577a6553a82f78db18e225fdead0234711eaed38d99b86e3d64f28",
+      "observationDate": "2026-12-03",
+      "windowStart": "2026-12-03T00:00:00Z",
+      "windowEndExclusive": "2026-12-04T00:00:00Z",
+      "generatedAt": "2026-12-11T12:02:45.620318+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-03",
+        "version": "11343a5476577a6553a82f78db18e225fdead0234711eaed38d99b86e3d64f28",
+        "attemptedAt": "2026-12-12T06:02:38.351922+00:00"
+      }
+    },
+    "2026-12-04": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "m\u00b3/m\u00b3",
+      "maximum": 1,
+      "colors": [
+        "#efdbc1",
+        "#34736a"
+      ],
+      "sourceFingerprint": "452f9b233b935aea5d0ffd07fe18495ee3a40e5960abf155804b139820143f8e",
+      "imageSha256": {
+        "west": "54a7a09751f0e252792edeeb77cef2301c22eed3c1b3cc7a8a9e78838f06354a",
+        "east": "e74da9c6be1232c30cd0982294896ad6b25dc8352a62bbb690e4183c0b1a2ff3"
+      },
+      "version": "f7428169610367ec1e56b4d2ee89630a0a95db1fc75d79b70446d947509327f2",
+      "observationDate": "2026-12-04",
+      "windowStart": "2026-12-04T00:00:00Z",
+      "windowEndExclusive": "2026-12-05T00:00:00Z",
+      "generatedAt": "2026-12-12T12:02:42.534956+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-04",
+        "version": "f7428169610367ec1e56b4d2ee89630a0a95db1fc75d79b70446d947509327f2",
+        "attemptedAt": "2026-12-13T06:02:44.369099+00:00"
+      }
+    },
+    "2026-12-06": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "m\u00b3/m\u00b3",
+      "maximum": 1,
+      "colors": [
+        "#efdbc1",
+        "#34736a"
+      ],
+      "sourceFingerprint": "a5523fb0ac4e1fde9c1fbc71acba4070fc4cc3f06acf2c034c5e89d66da07234",
+      "imageSha256": {
+        "west": "fa6cad969da92f79dfdaa0a447acd4a62c723c9c0be1f6ba51fb874129d94180",
+        "east": "2ba6b7ff76c910043f99638af0aee16ab27d05e5ae64c3bc2ad285567aac4717"
+      },
+      "version": "7656d6c01f5bae6a314aa0cecab80467994c2c13678473f88f540b530df53692",
+      "observationDate": "2026-12-06",
+      "windowStart": "2026-12-06T00:00:00Z",
+      "windowEndExclusive": "2026-12-07T00:00:00Z",
+      "generatedAt": "2026-12-13T12:03:05.887325+00:00",
+      "refresh": {
+        "state": "updated",
+        "date": "2026-12-06",
+        "version": "7656d6c01f5bae6a314aa0cecab80467994c2c13678473f88f540b530df53692",
+        "attemptedAt": "2026-12-13T12:03:05.893713+00:00"
       }
     }
   },
@@ -681,7 +869,111 @@
         "state": "no-change",
         "date": "2026-12-01",
         "version": "d5ac45baab13d3e2c58dacc38f301af135deebaa9a3b3d5f50bc07fb805d2065",
-        "attemptedAt": "2026-12-09T18:04:05.234633+00:00"
+        "attemptedAt": "2026-12-10T06:03:01.213412+00:00"
+      }
+    },
+    "2026-12-02": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "mm",
+      "maximum": 50,
+      "colors": [
+        "#dcebf5",
+        "#325c89"
+      ],
+      "sourceFingerprint": "9dbb81f0c907599825b968a7031bc0b1bc72f6db64e6be919cd2702caa05f927",
+      "imageSha256": {
+        "west": "fc1b2852f355c5a671c4c5233a5dcd358eff528b3eed637c995591f135ab7e6d",
+        "east": "1af9781a6fabad54880ad764769aef6bca45ccc68b6f851384492fed177ed942"
+      },
+      "version": "a81ad7faec62a549da875fceb147093c7aad8c449b64111224f00f91bfb606b6",
+      "observationDate": "2026-12-02",
+      "windowStart": "2026-12-02T00:00:00Z",
+      "windowEndExclusive": "2026-12-03T00:00:00Z",
+      "generatedAt": "2026-12-10T12:02:56.021844+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-02",
+        "version": "a81ad7faec62a549da875fceb147093c7aad8c449b64111224f00f91bfb606b6",
+        "attemptedAt": "2026-12-11T06:03:00.951762+00:00"
+      }
+    },
+    "2026-12-03": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "mm",
+      "maximum": 50,
+      "colors": [
+        "#dcebf5",
+        "#325c89"
+      ],
+      "sourceFingerprint": "6fd7eea71d898cda3f188f3b627fe6204ec17559dee7a457de284446c6367ca9",
+      "imageSha256": {
+        "west": "96283dff6ade1726f19e5719e0e959bf1199c61003c3f1ef14551f7b4398ad97",
+        "east": "48d69a1e6fafc3d2f1d89920f4dea6ae4bc6fdd830c384534e3afb9012bf999d"
+      },
+      "version": "c8c8a92999a3e57e6f1f7a08901901198d8191b9b5aa388500f13bc9e6b850dd",
+      "observationDate": "2026-12-03",
+      "windowStart": "2026-12-03T00:00:00Z",
+      "windowEndExclusive": "2026-12-04T00:00:00Z",
+      "generatedAt": "2026-12-11T12:02:46.669443+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-03",
+        "version": "c8c8a92999a3e57e6f1f7a08901901198d8191b9b5aa388500f13bc9e6b850dd",
+        "attemptedAt": "2026-12-12T06:02:38.823113+00:00"
+      }
+    },
+    "2026-12-04": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "mm",
+      "maximum": 50,
+      "colors": [
+        "#dcebf5",
+        "#325c89"
+      ],
+      "sourceFingerprint": "f109833e497fbab87a03b099f37ab6e97f3251aad24831fb6a06fae7f05786e0",
+      "imageSha256": {
+        "west": "8669e84f775d596881362707ade0b66496f2b3f478cd8ba6edae887f21217d16",
+        "east": "54389ff1411d08833f25cfce39c723eeb31cc7ed8766ea528aa270b2ad1f8380"
+      },
+      "version": "7560a8a8cb83da94be03c15ef70cb15f32fbfc6d4659da8c42bca71021b8f303",
+      "observationDate": "2026-12-04",
+      "windowStart": "2026-12-04T00:00:00Z",
+      "windowEndExclusive": "2026-12-05T00:00:00Z",
+      "generatedAt": "2026-12-12T12:02:43.585638+00:00",
+      "refresh": {
+        "state": "no-change",
+        "date": "2026-12-04",
+        "version": "7560a8a8cb83da94be03c15ef70cb15f32fbfc6d4659da8c42bca71021b8f303",
+        "attemptedAt": "2026-12-13T06:02:44.962298+00:00"
+      }
+    },
+    "2026-12-06": {
+      "source": "ECMWF/ERA5_LAND/DAILY_AGGR",
+      "status": [],
+      "unit": "mm",
+      "maximum": 50,
+      "colors": [
+        "#dcebf5",
+        "#325c89"
+      ],
+      "sourceFingerprint": "39c6fae3dc0fee38d12f208e8bf6eb3f1d7c659bc8945ac9526e19984cd449e7",
+      "imageSha256": {
+        "west": "0eed7dac9af5072c4dd2596b27f4bd698bd60cb1453be7e98f1f98cec5a928ff",
+        "east": "f92b8bcbe163f039a63e32b9390eacf2fe401436b3dcec3eec842ffad9fe8dbd"
+      },
+      "version": "9aeca13df2934966dd0aafd1347bd0383337d9bac47f77e21e7f954859254419",
+      "observationDate": "2026-12-06",
+      "windowStart": "2026-12-06T00:00:00Z",
+      "windowEndExclusive": "2026-12-07T00:00:00Z",
+      "generatedAt": "2026-12-13T12:03:07.053444+00:00",
+      "refresh": {
+        "state": "updated",
+        "date": "2026-12-06",
+        "version": "9aeca13df2934966dd0aafd1347bd0383337d9bac47f77e21e7f954859254419",
+        "attemptedAt": "2026-12-13T12:03:07.059841+00:00"
       }
     }
   }
