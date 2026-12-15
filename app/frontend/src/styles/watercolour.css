@@ -550,17 +550,17 @@ td.muted {
   font-size: 1.0625rem;
 }
 .collector-strip {
-  background: #edf0e6;
+  background: #f2ecdf;
   padding: 16px 20px;
   border: 0;
   gap: 18px;
 }
 .collector-strip > span {
   font-size: 0.9375rem;
-  color: #536957;
+  color: #62543f;
 }
 .collector-strip b {
-  color: #3f5c48;
+  color: #4d402d;
 }
 .incidents-grid {
   grid-template-columns: 1fr 1.25fr;
@@ -1504,10 +1504,34 @@ main {
 @media (max-width: 480px) {
   .incident-measurement { grid-template-columns: minmax(0, 1fr); }
 }
-.model-impact {border:1px solid var(--line);border-radius:1rem;background:#f7f7ef;padding:1rem 1.25rem;margin:1rem 0 1.5rem;min-width:0}
-.model-impact>summary {cursor:pointer;font-weight:600;display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap}
-.model-impact>summary span {font-size:.85rem;color:var(--muted);font-weight:400}
+.model-impact {border:1px solid #d4cdc0;border-radius:1rem;background:#f4f1eb;padding:1rem 1.25rem;margin:1rem 0 1.5rem;min-width:0}
 .model-impact p {margin:.7rem 0}
+.impact-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.45rem 1rem;flex-wrap:wrap}
+.impact-heading h3 {font-size:1.05rem;margin:0;color:#41483d}
+.impact-heading>span {font-size:.8rem;color:#41483d;background:#e6e8de;border-radius:2rem;padding:.2rem .65rem}
+.model-impact .impact-context {font-size:.875rem;color:#56564b}
+.impact-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.65rem;margin:.7rem 0}
+.impact-metrics>div {background:#fffdf8;border:1px solid #ddd6cb;border-radius:.5rem;padding:.65rem .8rem}
+.impact-metrics dt {font-size:.875rem;color:#56564b}
+.impact-metrics dd {margin:.15rem 0 0;font-size:1.2rem}
+.impact-change {font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.impact-change--up {color:#295b42}
+.impact-change--down {color:#983d36}
+.impact-change--flat {color:#575650}
+.impact-disclosure>summary {border-top:1px solid #d4cdc0;padding-top:.75rem;cursor:pointer;font-weight:600;color:#41483d}
+.impact-secondary {margin-top:.75rem}
+.impact-secondary>summary {cursor:pointer}
+.impact-results,.impact-controls {margin-top:1rem}
+.impact-results table {min-width:24rem;background:transparent;font-variant-numeric:tabular-nums}
+:is(.impact-results,.methodology-metrics) table th {background:#e5ebe0;color:#344b3b}
+:is(.impact-results,.methodology-metrics) table tbody td {background:#fffdf8}
+:is(.impact-results,.methodology-metrics) table :is(th,td) + :is(th,td) {border-inline-start:1px solid #d6ddd1}
+.impact-results .impact-change {display:inline-flex;flex-wrap:wrap;gap:0 .35rem}
+.impact-change-status {font-size:.8rem;font-weight:500}
+.impact-results+.impact-controls {border-top:1px solid var(--line);padding-top:1rem}
+.impact-results h4,.impact-controls h4 {margin:0 0 .5rem}
+.impact-actions {display:flex;flex-wrap:wrap;align-items:end;gap:.7rem;margin-top:.75rem}
+.impact-actions label {display:grid;gap:.25rem}
 .measurement-groups h3 {font-size:1rem;margin:1.2rem 0 .4rem}
 .layer-panel {width:355px;max-width:calc(100% - 36px);overflow-x:hidden;overflow-y:auto}
 .layer-panel select,.layer-panel input[type="range"] {width:100%;min-width:0;max-width:100%;box-sizing:border-box}
@@ -1551,7 +1575,7 @@ main {
 .methodology-card .button {margin-top:.45rem}
 .methodology-metrics table :is(th,td) {padding:.75rem .85rem}
 .methodology-metrics table :is(th,td):not(:first-child) {text-align:right;font-variant-numeric:tabular-nums}
-.methodology-metrics tbody th {text-transform:none;letter-spacing:normal;font-weight:600;background:transparent}
+.methodology-metrics tbody th {text-transform:none;letter-spacing:normal;font-weight:600}
 .methodology-disclosure {margin:1rem 0}
 .methodology-disclosure summary {cursor:pointer}
 .methodology-disclosure table {white-space:normal}

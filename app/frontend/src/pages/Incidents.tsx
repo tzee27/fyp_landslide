@@ -133,6 +133,7 @@ export default function Incidents() {
         <span>Pending review <b>{pendingCount}</b></span>
         <span>Approved additions <b>{data?.collectionSummary?.approvedIncidents??0}</b></span>
       </div>
+      {!isDemo&&<ModelImpact/>}
       <div className="filterbar incident-filters">
         <div className="incident-search">
           <label htmlFor="incident-search">Search reports</label>
@@ -165,7 +166,6 @@ export default function Incidents() {
         <label>Date to<input type="date" value={to} min={from||undefined} onChange={e=>{setTo(e.target.value);resetPage();}}/></label>
         <button type="button" onClick={clearFilters}>Clear filters</button>
       </div>
-      {!isDemo&&<ModelImpact/>}
       <DataGate>
         <div className="incidents-grid">
           <section className="incident-list">
