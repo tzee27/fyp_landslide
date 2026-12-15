@@ -235,6 +235,10 @@ export default function Incidents() {
                     : selected.verificationStatus === "PARTIALLY_VERIFIED" ? "Partially verified" : "Pending review"}</span>
                 )}
               </div>
+              {(reviewing||selected.kind==='new-inventory') && <IncidentReview record={selected} onApproved={() => {
+                refresh();
+                showSection(false, selected.id);
+              }} />}
               <dl className="incident-facts">
                 <div><dt>Occurrence date{reviewing ? ' (reported)' : ''}</dt><dd>{incidentDate(selected.occurredAt || selected.inventory?.originalDateValue)}{selected.inventory?.datePrecision && <> · {selected.inventory.datePrecision}</>}</dd></div>
                 <div><dt>Report date</dt><dd>{incidentDate(selected.reportedAt)}</dd></div>
@@ -331,10 +335,6 @@ export default function Incidents() {
               </details>
               {selected.reviewNotes && <section className="incident-detail-section"><h3>Review notes</h3><p>{selected.reviewNotes}</p></section>}
               <IncidentEnvironment key={'environment-'+selected.id} record={selected}/>
-              {(reviewing||selected.kind==='new-inventory') && <IncidentReview key={'review-'+selected.id} record={selected} onApproved={() => {
-                refresh();
-                showSection(false, selected.id);
-              }} />}
               {reviewing&&<EvidenceDecision key={'decision-'+selected.id} record={selected} onSaved={refresh}/>}
             </article>
           )}

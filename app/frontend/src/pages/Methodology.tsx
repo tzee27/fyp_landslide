@@ -9,11 +9,12 @@ import {apiGetShared} from '../services/api';
 const modelName=(value:string)=>({LinearSVM:'Linear SVM',LogisticRegression:'Logistic Regression',RandomForest:'Random Forest',ExtraTrees:'Extra Trees',HistGradientBoosting:'Histogram Gradient Boosting',GradientBoosting:'Gradient Boosting',XGBoost:'XGBoost',LightGBM:'LightGBM',SVM:'Linear SVM',RF:'Random Forest',LR:'Logistic Regression'} as Record<string,string>)[value]??value.replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('_',' ');
 const displayTime=(value:string)=>new Date(value).toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur'})+' MYT';
 const steps = [
-  "Collect, verify and deduplicate historical reports.",
-  "Sample environmental predictors and match landslides with background locations.",
-  "Train and validate candidate models using geographic folds.",
-  "Generate dated susceptibility assessments when the required inputs are available.",
-  "Review new incident reports and track data quality and model versions.",
+  "Curate historical records from JMG, NASA COOLR and GFLD. Check source provenance, dates, locations and potential duplicates.",
+  "Match each eligible landslide with two background locations. Sample environmental predictors using pre-occurrence windows for rainfall, soil moisture and runoff.",
+  "Compare five algorithms on the same three geographic development folds. Exclude training groups within 5 km of validation observations.",
+  "Evaluate the frozen 26-predictor temporal Linear SVM on an independent set of 642 reserved observations and report how many it could assess.",
+  "Generate dated 10 km susceptibility assessments from eligible environmental inputs. Retain the last successful assessment between updates.",
+  "Review new reports in Incident Monitor. Approved additions can enter a separate development comparison after environmental and geographic checks.",
 ];
 const sections=[['data','Data sources'],['results','Model results'],['workflow','Methodology']] as const;
 export default function Methodology() {
@@ -167,54 +168,46 @@ export default function Methodology() {
           <section className="methodology-notes methodology-card">
             <h2>Research notes</h2>
             <details>
-              <summary>Incident records and susceptibility</summary>
+              <summary>Historical inventory and new reports</summary>
               <p>
-                Inventories describe recorded events. A susceptibility layer
-                describes modelled potential. An external LHASA hazard nowcast
-                is a separate model product and must never be counted as an
-                occurrence.
+                The historical inventory preserves source records as curated candidates. New reports first appear under Updates to review.
+                Reviewers check the evidence and rule out duplicates before approving an addition. Approved additions appear alongside historical candidates in the Report Notebook.
               </p>
             </details>
             <details>
-              <summary>Location precision and eligibility</summary>
+              <summary>Environmental enrichment for approved incidents</summary>
               <p>
-                Reported districts and named localities are useful for
-                monitoring, but not substitutes for verified event-level
-                coordinates. Only approved precise observations should enter
-                point-based training.
+                Enrichment requires a distinct occurrence, a confirmed point in Malaysia, a verified occurrence day and a documented location uncertainty of at most 100 m.
+                The system then retrieves environmental measurements for the reviewed point using the pre-occurrence cutoff.
               </p>
             </details>
             <details>
-              <summary>Historical testing context</summary>
+              <summary>Static baseline and temporal model</summary>
               <p>
-                The project brief reports a 261-record COOLR test ingestion and
-                13 overlapping Continuuiti records. These are historical testing
-                notes, not current dataset counts or newly observed events. No
-                test workspace was modified.
+                The paired comparison uses the same 1,287 development observations and geographic folds for the 18-predictor static baseline and the 26-predictor temporal configuration.
+                The temporal configuration adds five antecedent rainfall windows, one soil moisture measure and two runoff measures.
               </p>
             </details>
             <details>
-              <summary>Licensing and coverage</summary>
+              <summary>Independent testing and Model Impact Analysis</summary>
               <p>
-                Source terms, redistribution permissions, dates, duplicates and
-                spatial accuracy require review before data ingestion. GFLD,
-                archived JMG records and optional Continuuiti sources can be
-                added after these checks.
+                The held-out evaluation reports scores for all complete observations and for the subset within the model’s development support limits.
+                Model Impact Analysis measures the effect of eligible new incidents and their matched backgrounds on the original development folds.
               </p>
             </details>
             <details>
-              <summary>Geographic context</summary>
+              <summary>Reading the susceptibility map</summary>
               <p>
-                Country outlines use Natural Earth geometry distributed with
-                world-atlas. OpenStreetMap and Esri provide selectable online
-                basemaps. Country outlines are generalised and not suitable for
-                cadastral decisions.
+                Lower, Moderate and Higher describe relative susceptibility based on the Linear SVM score.
+                Cells with incomplete inputs or conditions far outside the model’s development support limits are marked Not assessed.
+                The temporal maps are available for research. Operational publication requires at least 3,229 supported cells.
               </p>
             </details>
             <details>
-              <summary>Semi-dynamic, by design</summary>
+              <summary>Environmental refresh and assessment dates</summary>
               <p>
-                Rainfall, soil moisture and runoff refresh periodically. Dated susceptibility assessments are generated separately when the required inputs are complete.
+                Rainfall, soil moisture and runoff observations refresh as new source data becomes available.
+                Map generation runs separately and uses complete predictor windows. The Explorer shows the date of each assessed environmental snapshot.
               </p>
             </details>
           </section>

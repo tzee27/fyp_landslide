@@ -1,5 +1,5 @@
 import {measurementLabel, measurementValue, measurements, measurementGroups, evidenceLabel} from "../services/measurementLabels";
-import { useState, useEffect, useRef, type FormEvent } from "react";
+import { useState, useEffect, useId, useRef, type FormEvent } from "react";
 import { approveIncident, apiGet, apiGetShared } from "../services/api";
 import type { Incident } from "../types";
 
@@ -8,7 +8,9 @@ export default function IncidentReview({ record, onApproved }: {
   onApproved: () => void;
 }) {
   const approved=record.kind==='new-inventory';
-  const [editing,setEditing]=useState(false);
+  const title = approved ? "Edit review information" : "Complete occurrence review";
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const submitting=useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -32,7 +34,7 @@ export default function IncidentReview({ record, onApproved }: {
         reviewed_state:form.get("reviewed_state")||null,
         uncertainty_m:form.get("uncertainty") ? Number(form.get("uncertainty")) : null,
       },"review",String(form.get("reviewer_token")||""),approved?"PUT":"POST");
-      setEditing(false);
+      dialog.current?.close();
       onApproved();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Review could not be saved.");
@@ -41,26 +43,44 @@ export default function IncidentReview({ record, onApproved }: {
       setSaving(false);
     }
   }
-  if(approved&&!editing)return <button type="button" onClick={()=>setEditing(true)}>Edit review information</button>;
   return (
-    <form className="filterbar incident-review" onSubmit={submit}>
-      <h3>{approved?"Edit review information":"Complete occurrence review"}</h3>
-      <label>Reviewer token (required for remote review)<input type="password" name="reviewer_token" autoComplete="off" /></label>
-      <label>Occurrence date<input type="date" name="date" defaultValue={record.occurredAt??undefined} max={record.reportedAt ?? undefined} required /></label>
-      <label>Longitude<input type="number" name="lng" defaultValue={record.coordinates?.[0]} step="any" min="-180" max="180" required /></label>
-      <label>Latitude<input type="number" name="lat" defaultValue={record.coordinates?.[1]} step="any" min="-90" max="90" required /></label>
-      <label>Location evidence URL<input type="url" name="evidence" defaultValue={record.evidence.find(e=>e.classification==='Review evidence')?.url} required /></label>
-      <label>Reviewed state (if correcting the report)<input name="reviewed_state" defaultValue={approved?record.state:undefined} placeholder={record.state} /></label>
-      <label>Coordinate precision<select name="precision" defaultValue={record.coordinatePrecision??"approximate_locality"}><option value="unconfirmed">Unconfirmed</option><option value="approximate_locality">Approximate locality (monitoring only)</option><option value="confirmed_point">Confirmed occurrence point</option><option value="ambiguous">Ambiguous location</option></select></label>
-      <label>Location uncertainty radius (metres)<input type="number" name="uncertainty" defaultValue={record.uncertaintyMetres??undefined} min="0" step="any" /></label>
-      <label>Date precision<select name="date_precision" defaultValue={record.datePrecision??'day'}><option value="day">Confirmed day</option><option value="month">Month only</option><option value="year">Year only</option><option value="unresolved">Unresolved</option></select></label>
-      <p>Automatic enrichment requires a confirmed occurrence point, day-level date and documented uncertainty of at most 100 m. Approval alone does not make a record model-ready.</p>
-      <label>Review notes<textarea name="notes" defaultValue={record.reviewNotes} maxLength={2000} required /></label>
-      <label className="review-confirmation"><input type="checkbox" name="distinct" defaultChecked={record.distinctOccurrenceReviewed??false} required /> I checked the source evidence and confirmed this is a distinct occurrence.</label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={saving}>{saving ? "Saving review…" : approved?"Save review corrections":"Add to New inventory"}</button>
-      {approved&&<button type="button" disabled={saving} onClick={()=>setEditing(false)}>Cancel</button>}
-    </form>
+    <div className="occurrence-review">
+      <button type="button" aria-haspopup="dialog" onClick={() => {
+        setError("");
+        dialog.current?.showModal();
+      }}>{title}</button>
+      <dialog
+        ref={dialog}
+        className="occurrence-review-dialog"
+        aria-labelledby={titleId}
+        onCancel={event => { if (submitting.current) event.preventDefault(); }}
+        onClose={event => event.currentTarget.querySelector("form")?.reset()}
+      >
+        <form className="filterbar incident-review" onSubmit={submit}>
+          <header className="occurrence-review-header">
+            <div><h3 id={titleId}>{title}</h3><p>{record.title}</p></div>
+            <button type="button" aria-label="Close review" disabled={saving} onClick={() => dialog.current?.close()}>×</button>
+          </header>
+          <label>Reviewer token (required for remote review)<input type="password" name="reviewer_token" autoComplete="off" /></label>
+          <label>Occurrence date<input type="date" name="date" defaultValue={record.occurredAt??undefined} max={record.reportedAt ?? undefined} required /></label>
+          <label>Longitude<input type="number" name="lng" defaultValue={record.coordinates?.[0]} step="any" min="-180" max="180" required /></label>
+          <label>Latitude<input type="number" name="lat" defaultValue={record.coordinates?.[1]} step="any" min="-90" max="90" required /></label>
+          <label>Location evidence URL<input type="url" name="evidence" defaultValue={record.evidence.find(e=>e.classification==='Review evidence')?.url} required /></label>
+          <label>Reviewed state (if correcting the report)<input name="reviewed_state" defaultValue={approved?record.state:undefined} placeholder={record.state} /></label>
+          <label>Coordinate precision<select name="precision" defaultValue={record.coordinatePrecision??"approximate_locality"}><option value="unconfirmed">Unconfirmed</option><option value="approximate_locality">Approximate locality (monitoring only)</option><option value="confirmed_point">Confirmed occurrence point</option><option value="ambiguous">Ambiguous location</option></select></label>
+          <label>Location uncertainty radius (metres)<input type="number" name="uncertainty" defaultValue={record.uncertaintyMetres??undefined} min="0" step="any" /></label>
+          <label>Date precision<select name="date_precision" defaultValue={record.datePrecision??'day'}><option value="day">Confirmed day</option><option value="month">Month only</option><option value="year">Year only</option><option value="unresolved">Unresolved</option></select></label>
+          <p>Automatic enrichment requires a confirmed occurrence point, day-level date and documented uncertainty of at most 100 m. Approval alone does not make a record model-ready.</p>
+          <label>Review notes<textarea name="notes" defaultValue={record.reviewNotes} maxLength={2000} required /></label>
+          <label className="review-confirmation"><input type="checkbox" name="distinct" defaultChecked={record.distinctOccurrenceReviewed??false} required /> I checked the source evidence and confirmed this is a distinct occurrence.</label>
+          {error && <p role="alert">{error}</p>}
+          <div className="occurrence-review-actions">
+            <button type="button" disabled={saving} onClick={() => dialog.current?.close()}>Cancel</button>
+            <button type="submit" disabled={saving}>{saving ? "Saving review…" : approved?"Save review corrections":"Add to New inventory"}</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
   );
 }
 

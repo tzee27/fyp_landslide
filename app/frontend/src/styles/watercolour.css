@@ -1349,6 +1349,55 @@ main {
   flex-direction: row;
   align-items: baseline;
 }
+.occurrence-review {
+  margin: .8rem 0 1rem;
+}
+.occurrence-review-dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: inherit;
+  background: #fffcf7;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 14px 42px #26373428;
+}
+.occurrence-review-dialog::backdrop {
+  background: #26373466;
+}
+.occurrence-review-dialog .incident-review {
+  margin: 0;
+  padding: 0;
+  gap: 1rem;
+}
+.occurrence-review-dialog .incident-review label,
+.occurrence-review-dialog .incident-review select {
+  min-width: 0;
+}
+.occurrence-review-header,
+.occurrence-review-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+}
+.occurrence-review-header {
+  justify-content: space-between;
+}
+.occurrence-review-header h3,
+.occurrence-review-header p {
+  margin: 0;
+}
+.occurrence-review-header p {
+  margin-top: .25rem;
+  color: var(--muted);
+}
+.occurrence-review-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .incident-source-image {
   margin: 1.25rem 0;
 }
